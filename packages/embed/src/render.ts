@@ -1,0 +1,86 @@
+import type { Campaign } from "@theme/shared";
+import { renderBanner } from "./banner";
+import { startParticles } from "./particles";
+import { buildCss } from "./styles";
+
+export const ATTR = "data-theme-platform";
+
+export interface RenderOptions {
+  win: Window;
+  assetBase: string;
+  now: () => number;
+  /** The visitor closed this campaign's banner earlier. */
+  dismissed: boolean;
+  onDismiss: () => void;
+}
+
+/**
+ * Renders one campaign and returns a function that removes every trace of it:
+ * the element <style>, the --theme-accent variable and the Shadow DOM host.
+ * If rendering fails halfway, whatever was added is removed before rethrowing.
+ */
+export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
+  const doc = o.win.document;
+  const cleanups: (() => void)[] = [];
+  const teardown = () => {
+    while (cleanups.length) {
+      try {
+        cleanups.pop()!();
+      } catch {
+        // Keep removing the rest.
+      }
+    }
+  };
+
+  try {
+    // 1. Site element styles and the accent variable: outside the Shadow DOM on purpose.
+    const css = buildCss(c.theme.accent, c.theme.elements);
+    if (css) {
+      const style = doc.createElement("style");
+      style.setAttribute(ATTR, c.id);
+      style.textContent = css;
+      (doc.head ?? doc.documentElement).append(style);
+      cleanups.push(() => style.remove());
+    }
+
+    // 2. Banner and effects: inside a Shadow DOM so nothing leaks either way.
+    const { banner, particles, countdown } = c.theme;
+    if (o.dismissed || (!banner && !particles)) return teardown;
+
+    const host = doc.createElement("div");
+    host.setAttribute(ATTR, c.id);
+    const root = host.attachShadow({ mode: "open" });
+    const hostStyle = doc.createElement("style");
+    hostStyle.textContent = ":host{all:initial}";
+    root.append(hostStyle);
+    doc.body.append(host);
+    cleanups.push(() => host.remove());
+
+    const overlay: (() => void)[] = [];
+    const closeOverlay = () => {
+      while (overlay.length) overlay.pop()!();
+      host.remove();
+    };
+
+    const reduceMotion = o.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (particles && !reduceMotion) overlay.push(startParticles(root, particles, o.win));
+    if (banner) {
+      overlay.push(
+        renderBanner(root, banner, countdown, {
+          assetBase: o.assetBase,
+          now: o.now,
+          onClose: () => {
+            // Closing hides the banner and stops the effect; element styles stay.
+            closeOverlay();
+            o.onDismiss();
+          },
+        }),
+      );
+    }
+    cleanups.push(closeOverlay);
+  } catch (err) {
+    teardown();
+    throw err;
+  }
+  return teardown;
+}

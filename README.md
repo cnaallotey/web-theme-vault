@@ -26,3 +26,13 @@ npm run dev:web        # http://localhost:5173  (dashboard)
 ```
 
 Both Workers share local D1, KV and R2 data in `.wrangler/state`.
+
+## Try the demo
+
+```bash
+npm run seed:local     # validates demo/site-config.json, writes it to local KV, artwork to local R2
+npm run dev:delivery   # terminal 1
+npm run demo           # terminal 2: demo shop on http://localhost:8788
+```
+
+The demo shop links to test pages for checkout, an excluded path, a site with no config and an unreachable platform.

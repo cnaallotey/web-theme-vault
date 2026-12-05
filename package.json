@@ -15,10 +15,13 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check:size": "npm run check:size -w @theme/embed",
     "dev:web": "npm run dev -w @theme/web",
-    "dev:delivery": "npm run build -w @theme/embed && npm run dev -w @theme/delivery"
+    "dev:delivery": "npm run build -w @theme/embed && npm run dev -w @theme/delivery",
+    "seed:local": "tsx scripts/seed-local.ts",
+    "demo": "node scripts/serve-demo.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
+    "tsx": "^4.23.15",
     "vitest": "^4.1.0"
   }
 }

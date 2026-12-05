@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Home · Demo Shop</title>
+  <link rel="stylesheet" href="/shop.css">
+  <!-- The one line a site owner adds. The domain is a placeholder for local dev. -->
+  <script async src="http://localhost:8787/theme.js" data-site="demoSite01"></script>
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <span class="logo">Demo Shop</span>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/#gifts">Gifts</a>
+        <a href="/account/">Account</a>
+        <a href="/checkout/">Checkout</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <h1>Gifts for everyone</h1>
+      <p>A plain demo store. With the theme live you should see snow, a banner with a countdown, and themed buttons, links, headings, header and footer.</p>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" onclick="this.textContent='Clicked!'">Shop now</button>
+        <a class="btn btn-ghost" href="#gifts">View gifts</a>
+      </div>
+    </section>
+    <div class="accent-demo">This box opts into the theme's accent colour with <code>var(--theme-accent)</code>.</div>
+    <h2 id="gifts">Popular gifts</h2>
+    <div class="grid">
+      <div class="card"><div class="img"></div><h3>Wool scarf</h3><p class="price">$24.00</p><button class="btn btn-primary" type="button">Add to cart</button></div>
+      <div class="card"><div class="img"></div><h3>Tea sampler</h3><p class="price">$18.00</p><button class="btn gradient" type="button">Add to cart</button></div>
+      <div class="card"><div class="img"></div><h3>Candle set</h3><p class="price">$32.00</p><a class="btn btn-ghost" href="#gifts">Details</a></div>
+      <div class="card"><div class="img"></div><h3>Gift card</h3><p class="price">From $10</p><div role="button" tabindex="0" class="card-cta">Choose amount</div></div>
+    </div>
+    <h2>Newsletter</h2>
+    <form class="news" onsubmit="event.preventDefault(); this.querySelector('[type=submit]').value='Subscribed!'">
+      <input type="email" placeholder="you@example.com" aria-label="Email">
+      <input type="submit" value="Subscribe">
+    </form>
+    <div class="tests">
+      <strong>Test pages</strong>
+      <ul>
+        <li><a href="/checkout/">/checkout/</a>: default checkout path, nothing should run and no config is requested.</li>
+        <li><a href="/account/">/account/</a>: excluded by this site's config, nothing should run.</li>
+        <li><a href="/no-config/">/no-config/</a>: a site with no published config, page must look normal.</li>
+        <li><a href="/offline/">/offline/</a>: the platform is unreachable, page must look normal.</li>
+      </ul>
+    </div>
+  </main>
+  <button class="chat" type="button" aria-label="Open chat">Chat</button>
+  <footer class="site">
+    <div class="wrap">
+      <p>Demo Shop is a made-up store for testing themes. <a href="/">Home</a> · <a href="/account/">Account</a></p>
+    </div>
+  </footer>
+</body>
+</html>

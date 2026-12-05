@@ -1,0 +1,28 @@
+{
+  "id": "christmas",
+  "name": "Christmas",
+  "note": "Built-in theme. Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled.",
+  "document": {
+    "accent": "#c62828",
+    "banner": {
+      "text": "Merry Christmas! Our holiday sale is on.",
+      "position": "bottom",
+      "background": "#14532d",
+      "color": "#ffffff",
+      "icon": "placeholder/christmas/star.svg",
+      "link": { "url": "https://example.com/sale", "label": "Shop the sale" }
+    },
+    "particles": { "kind": "snow", "density": "medium" },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": { "background": "#c62828", "color": "#ffffff", "borderColor": "#c62828", "hoverBackground": "#991b1b", "borderRadius": 10, "shadow": "soft" },
+        "decoration": "snowcap"
+      },
+      { "target": "links", "style": { "color": "#b91c1c", "hoverColor": "#14532d" } },
+      { "target": "headings", "style": { "color": "#14532d" } },
+      { "target": "header", "style": { "background": "#14532d", "color": "#ffffff" }, "decoration": "sparkle" },
+      { "target": "footer", "style": { "background": "#7f1d1d", "color": "#fef2f2" }, "decoration": "candy-stripe" }
+    ]
+  }
+}

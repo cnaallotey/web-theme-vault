@@ -1,10 +1,10 @@
-import { isValidSiteId, siteConfigKey } from "@theme/shared";
+import { isAssetKey, isValidSiteId, siteConfigKey } from "@theme/shared";
 
 /**
  * Delivery Worker routes (spec):
  *   GET  /theme.js            static asset (packages/embed/dist), never reaches this code
- *   GET  /v1/config/:siteId   published config from KV
- *   GET  /v1/assets/:key      artwork from R2              (Phase 2)
+ *   GET  /v1/config/:siteId   published config from KV, plus the server's clock
+ *   GET  /v1/assets/:key      artwork from R2
  *   POST /v1/ping             install detection            (Phase 5)
  */
 
@@ -16,9 +16,19 @@ const CORS = {
   "Access-Control-Max-Age": "86400",
 } as const;
 
-// Config may be cached for at most 60 seconds so changes reach visitors
-// well inside the 5 minute target, after KV's own propagation delay.
+// Time budget for "changes reach visitors within 5 minutes":
+// KV propagation (about 60 s) + KV edge cache (60 s) + browser cache (60 s).
 const CONFIG_CACHE = "public, max-age=60";
+const KV_CACHE_TTL = 60;
+
+const ASSET_TYPES: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+  svg: "image/svg+xml",
+};
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
@@ -27,27 +37,53 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   });
 }
 
-const notFound = () => json({ error: "not_found" }, 404, { "Cache-Control": CONFIG_CACHE });
+const notFound = (cache = CONFIG_CACHE) => json({ error: "not_found" }, 404, { "Cache-Control": cache });
+
+async function getConfig(siteId: string | undefined, env: Env): Promise<Response> {
+  // Valid IDs are URL-safe, so the raw path segment is checked as-is.
+  if (!isValidSiteId(siteId)) return notFound();
+  const stored = await env.CONFIG_KV.get(siteConfigKey(siteId), { type: "text", cacheTtl: KV_CACHE_TTL });
+  if (stored === null) return notFound();
+  // The stored value is JSON written by the App Worker after validation, so it is
+  // embedded as-is. `now` lets the script schedule against the server's clock.
+  const body = `{"now":${JSON.stringify(new Date().toISOString())},"config":${stored}}`;
+  return new Response(body, {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": CONFIG_CACHE, ...CORS },
+  });
+}
+
+async function getAsset(rawKey: string | undefined, env: Env): Promise<Response> {
+  const key = rawKey ?? "";
+  if (!isAssetKey(key)) return notFound("public, max-age=300");
+  const object = await env.ARTWORK.get(key);
+  if (!object) return notFound("public, max-age=300");
+  const ext = key.slice(key.lastIndexOf(".") + 1);
+  return new Response(object.body, {
+    headers: {
+      // Type comes from the extension, never from stored metadata.
+      "Content-Type": ASSET_TYPES[ext] ?? "application/octet-stream",
+      "Cache-Control": "public, max-age=86400",
+      ETag: object.httpEtag,
+      "X-Content-Type-Options": "nosniff",
+      // SVGs opened directly cannot run script on this origin.
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Access-Control-Allow-Origin": "*",
+    },
+  });
+}
 
 export async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  const { pathname } = url;
 
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
-  const config = url.pathname.match(/^\/v1\/config\/([^/]+)$/);
-  if (config && request.method === "GET") {
-    // Valid IDs are URL-safe, so the raw path segment is checked as-is.
-    const siteId = config[1];
-    if (!isValidSiteId(siteId)) return notFound();
-    const stored = await env.CONFIG_KV.get(siteConfigKey(siteId), "text");
-    if (stored === null) return notFound();
-    return new Response(stored, {
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": CONFIG_CACHE,
-        ...CORS,
-      },
-    });
+  if (request.method === "GET") {
+    const config = pathname.match(/^\/v1\/config\/([^/]+)$/);
+    if (config) return getConfig(config[1], env);
+    const asset = pathname.match(/^\/v1\/assets\/(.+)$/);
+    if (asset) return getAsset(asset[1], env);
   }
 
   return json({ error: "not_found" }, 404);

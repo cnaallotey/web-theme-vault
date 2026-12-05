@@ -13,12 +13,16 @@ describe("GET /v1/config/:siteId", () => {
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 
-  it("returns the published config with a short cache time", async () => {
-    const body = JSON.stringify({ v: 1, campaigns: [] });
-    await env.CONFIG_KV.put(`site:${SITE}`, body);
+  it("returns the published config with the server clock and a short cache time", async () => {
+    const config = { v: 1, siteId: SITE, campaigns: [] };
+    await env.CONFIG_KV.put(`site:${SITE}`, JSON.stringify(config));
+    const before = Date.now();
     const res = await get(`/v1/config/${SITE}`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe(body);
+    const body = (await res.json()) as { now: string; config: unknown };
+    expect(body.config).toEqual(config);
+    expect(Date.parse(body.now)).toBeGreaterThanOrEqual(before - 1000);
+    expect(body.now).toMatch(/Z$/);
     expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
   });
 
