@@ -1,9 +1,10 @@
 // Delivery Worker: serves the embed script, published config and artwork.
 // Visitor traffic only. Never goes through the Next.js app.
 //
-// LOCAL ONLY: the IDs below are placeholders used by Wrangler's local storage.
-// They match apps/web/wrangler.jsonc so both Workers see the same local data.
-// Do not deploy and do not create remote resources without asking first.
+// Top level = LOCAL development: placeholder IDs used by Wrangler's local storage,
+// matching apps/web/wrangler.jsonc so both Workers see the same local data.
+// env.production = the live Worker at https://themejs-cdn.clientra.tech
+// (deploy with `npm run deploy:delivery` from the repo root).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "theme-delivery",
@@ -32,5 +33,32 @@
       "database_id": "local-theme-db",
       "migrations_dir": "../../migrations"
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "name": "themejs-delivery",
+      "routes": [{ "pattern": "themejs-cdn.clientra.tech", "custom_domain": true }],
+      "workers_dev": false,
+      "preview_urls": false,
+      "kv_namespaces": [
+        { "binding": "CONFIG_KV", "id": "213675aea5564e2ca57e49c951877904" }
+      ],
+      "r2_buckets": [
+        { "binding": "ARTWORK", "bucket_name": "themejs-artwork" }
+      ],
+      // Rate limiter namespaces are shared across the account's Workers by
+      // namespace_id, so this one uses its own number.
+      "ratelimits": [
+        { "name": "PING_LIMITER", "namespace_id": "73001", "simple": { "limit": 10, "period": 60 } }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "themejs-db",
+          "database_id": "af1a8bee-e57c-4257-8fbe-373f669bf4e0",
+          "migrations_dir": "../../migrations"
+        }
+      ]
+    }
+  }
 }

@@ -11,8 +11,10 @@ export interface AppVars {
   APP_ORIGIN: string;
   /** Where the Delivery Worker runs; goes into the install snippet. Placeholder domain in production. */
   DELIVERY_ORIGIN: string;
-  /** "console" prints sign-in links to the terminal. Production provider not chosen yet. */
+  /** "console" prints sign-in links to the terminal (localhost only); "resend" sends email. */
   MAIL_MODE: string;
+  /** Sender for sign-in emails when MAIL_MODE is "resend". */
+  MAIL_FROM?: string;
   /** Local only: where a site with the domain "localhost" is served, for preview links. */
   LOCALHOST_SITE_ORIGIN?: string;
 }

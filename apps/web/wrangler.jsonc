@@ -1,8 +1,9 @@
 // App Worker: dashboard, auth, campaigns, publishing (Next.js via vinext).
 //
-// LOCAL ONLY: the IDs below are placeholders used by Wrangler's local storage.
-// They match apps/delivery/wrangler.jsonc so both Workers see the same local data.
-// Do not deploy and do not create remote resources without asking first.
+// Top level = LOCAL development: placeholder IDs used by Wrangler's local storage,
+// matching apps/delivery/wrangler.jsonc so both Workers see the same local data.
+// env.production = the live Worker at https://themejs.clientra.tech
+// (deploy with `npm run deploy:web` from the repo root).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "theme-app",
@@ -16,12 +17,11 @@
     "binding": "ASSETS",
     "run_worker_first": ["/*", "!/_next/static/*", "!/*/_next/static/*"]
   },
-  // LOCAL values. Production values are placeholders until the product
-  // domains are decided (spec open questions): set them before any deploy.
+  // LOCAL values. Production values are in env.production below.
   "vars": {
     "APP_ORIGIN": "http://localhost:5173",
     "DELIVERY_ORIGIN": "http://localhost:8787",
-    // "console" prints sign-in links in the terminal. No email provider chosen yet.
+    // "console" prints sign-in links in the terminal (only allowed on localhost).
     "MAIL_MODE": "console",
     // Sites added with the domain "localhost" are the demo shop on this port.
     "LOCALHOST_SITE_ORIGIN": "http://localhost:8788"
@@ -39,5 +39,36 @@
       "database_id": "local-theme-db",
       "migrations_dir": "../../migrations"
     }
-  ]
+  ],
+  "env": {
+    "production": {
+      "name": "themejs-app",
+      "routes": [{ "pattern": "themejs.clientra.tech", "custom_domain": true }],
+      // Only the custom domain: no *.workers.dev or preview URLs for the dashboard.
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "APP_ORIGIN": "https://themejs.clientra.tech",
+        "DELIVERY_ORIGIN": "https://themejs-cdn.clientra.tech",
+        "MAIL_MODE": "resend",
+        // Must be on a domain verified in Resend. RESEND_API_KEY is a secret:
+        // `npx wrangler secret put RESEND_API_KEY --env production` (in apps/web).
+        "MAIL_FROM": "themejs <signin@themejs.clientra.tech>"
+      },
+      "kv_namespaces": [
+        { "binding": "CONFIG_KV", "id": "213675aea5564e2ca57e49c951877904" }
+      ],
+      "r2_buckets": [
+        { "binding": "ARTWORK", "bucket_name": "themejs-artwork" }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "themejs-db",
+          "database_id": "af1a8bee-e57c-4257-8fbe-373f669bf4e0",
+          "migrations_dir": "../../migrations"
+        }
+      ]
+    }
+  }
 }

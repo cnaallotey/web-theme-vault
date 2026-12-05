@@ -29,7 +29,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "start": "wrangler dev --config dist/server/wrangler.json",
-    "deploy": "vinext-cloudflare deploy --config dist/server/wrangler.json",
+    "deploy": "CLOUDFLARE_ENV=production vite build && vinext-cloudflare deploy --skip-build --config dist/server/wrangler.json",
     "types": "wrangler types",
     "typecheck": "tsc -p tsconfig.json"
   }

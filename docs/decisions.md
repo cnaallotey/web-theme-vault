@@ -21,7 +21,7 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 
 ## Product name (Dec 5, 2026)
 
-- **themejs**, written in lower case as given. It replaces the `PRODUCT_NAME` placeholder in the dashboard and README. Still open: the domains (dashboard, script and sending email address), so `cdn.example.com` and the email provider stay placeholders. Internal identifiers that people never see (`tpv1:` storage keys, `data-theme-platform`) are unchanged.
+- **themejs**, written in lower case as given. It replaces the `PRODUCT_NAME` placeholder in the dashboard and README. Internal identifiers that people never see (`tpv1:` storage keys, `data-theme-platform`) are unchanged.
 
 ## Tooling (Phase 1)
 
@@ -92,3 +92,12 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 - **Contrast:** every built-in theme must meet WCAG AA (4.5:1) for banner text, element text on its own background, hover states, and text without a background on a white page. `packages/shared/test/builtin-themes.test.ts` checks it.
 - **Readability over decoration:** New Year's footer has no pattern, because multicolour confetti dots behind footer text hurt readability. Black Friday's footer stripes stay: they are one even grey, and the yellow text keeps about 6.9:1 on the lighter stripe.
 - **Still placeholders:** banner copy, link URLs (`example.com`) and artwork (`themes/artwork/placeholder/`), per the open artwork question.
+
+## Deployment (Dec 5, 2026)
+
+- **Hosts:** dashboard at `themejs.clientra.tech`, script and config at `themejs-cdn.clientra.tech` (chosen Dec 5). They are separate origins, so the dashboard's cookie and pages never share an origin with files served to client sites. Both names are one level under clientra.tech, so Cloudflare's free certificate covers them. They are Workers custom domains, which take priority over the `*.clientra.tech` wildcard that points to Vercel. `*.workers.dev` and preview URLs are off for both Workers.
+- **Account and plan:** Cloudflare account of charlesallotey1995@gmail.com, on Workers Paid (as stated Dec 5).
+- **Resources:** D1 `themejs-db` (Western Europe), KV `themejs-config`, R2 `themejs-artwork`, rate limiter namespace `73001`. The IDs are in `env.production` of both `wrangler.jsonc` files; they are not secrets.
+- **Email: Resend** (chosen Dec 5), called over its HTTP API with no SDK. The sender is `themejs <signin@themejs.clientra.tech>` (`MAIL_FROM`), so `themejs.clientra.tech` must be verified in Resend. The API key is the Worker secret `RESEND_API_KEY`. Console mode only works on localhost, so a misconfigured deploy can never write live sign-in links to logs. Failures log the HTTP status only, never the address.
+- **Deploys run the tests first.** `npm run deploy:web` builds with `CLOUDFLARE_ENV=production`, so the built `dist/server/wrangler.json` holds the production settings.
+- **Logs:** Workers Logs are not turned on. The Delivery Worker handles visitor requests, and the spec says no visitor personal data. Use `wrangler tail` to debug.

@@ -150,11 +150,62 @@ describe("sessions", () => {
 });
 
 describe("email sending", () => {
+  const LOCAL = "http://localhost:5173";
+
   it("fails clearly when no provider is configured", async () => {
     const { getMailer } = await import("../lib/server/mailer");
     await expect(getMailer({}).sendSignInLink("a@example.com", "http://x", "signin")).rejects.toMatchObject({ code: "unavailable" });
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await getMailer({ MAIL_MODE: "console" }).sendSignInLink("a@example.com", "http://x/link", "signin");
+    await getMailer({ MAIL_MODE: "console", APP_ORIGIN: LOCAL }).sendSignInLink("a@example.com", "http://x/link", "signin");
     expect(log.mock.calls[0]![0]).toContain("http://x/link");
+  });
+
+  it("never prints links to logs outside localhost", async () => {
+    const { getMailer } = await import("../lib/server/mailer");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    log.mockClear(); // The spy may carry calls from the previous test.
+    for (const origin of ["https://themejs.clientra.tech", undefined, "http://localhost.evil.example"]) {
+      await expect(getMailer({ MAIL_MODE: "console", APP_ORIGIN: origin }).sendSignInLink("a@example.com", "http://x/l", "signin")).rejects.toMatchObject({
+        code: "unavailable",
+      });
+    }
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("needs both a Resend key and a sender", async () => {
+    const { getMailer } = await import("../lib/server/mailer");
+    for (const vars of [{ MAIL_MODE: "resend" }, { MAIL_MODE: "resend", RESEND_API_KEY: "re_test" }, { MAIL_MODE: "resend", MAIL_FROM: "a <a@b.c>" }]) {
+      await expect(getMailer(vars).sendSignInLink("a@example.com", "https://x/l", "signin")).rejects.toMatchObject({ code: "unavailable" });
+    }
+  });
+
+  it("sends through Resend with the link as text and escaped HTML", async () => {
+    const { getMailer } = await import("../lib/server/mailer");
+    const f = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ id: "1" }), { status: 200 }));
+    const url = 'https://themejs.clientra.tech/auth/verify?token=abc&x="<b>';
+    await getMailer({ MAIL_MODE: "resend", RESEND_API_KEY: "re_test", MAIL_FROM: "themejs <signin@themejs.clientra.tech>" }, f).sendSignInLink(
+      "owner@example.com",
+      url,
+      "signup",
+    );
+    const [endpoint, init] = f.mock.calls[0]!;
+    expect(endpoint).toBe("https://api.resend.com/emails");
+    expect((init!.headers as Record<string, string>).Authorization).toBe("Bearer re_test");
+    const body = JSON.parse(String(init!.body));
+    expect(body).toMatchObject({ from: "themejs <signin@themejs.clientra.tech>", to: ["owner@example.com"], subject: "Finish creating your themejs account" });
+    expect(body.text).toContain(url);
+    expect(body.html).not.toContain("<b>");
+    expect(body.html).toContain("&amp;x=&quot;&lt;b&gt;");
+  });
+
+  it("reports Resend failures without logging the address", async () => {
+    const { getMailer } = await import("../lib/server/mailer");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const vars = { MAIL_MODE: "resend", RESEND_API_KEY: "re_test", MAIL_FROM: "t <s@t.c>" };
+    const rejected = vi.fn<typeof fetch>(async () => new Response('{"message":"bad to: owner@example.com"}', { status: 422 }));
+    await expect(getMailer(vars, rejected).sendSignInLink("owner@example.com", "https://x/l", "signin")).rejects.toMatchObject({ code: "unavailable" });
+    expect(String(err.mock.calls[0]![0])).not.toContain("owner@example.com");
+    const offline = vi.fn<typeof fetch>(async () => Promise.reject(new Error("network")));
+    await expect(getMailer(vars, offline).sendSignInLink("owner@example.com", "https://x/l", "signin")).rejects.toMatchObject({ code: "unavailable" });
   });
 });

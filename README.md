@@ -55,3 +55,26 @@ Sign up at http://localhost:5173/signup. No email is sent locally (`MAIL_MODE=co
 Add the site `localhost` to preview on the demo shop. The shop's script tag uses the seeded site `demoSite01`, so a preview link for a new site falls back to that site's live theme there. Paste the new site's script tag into `demo/index.html` to preview it on the real page, or use the sample page shown under each preview link.
 
 Install detection: loading a page with the script sends one ping per browser a day. To ping again from the same browser, remove the `tpv1:ping:SITE_ID` entry from the shop page's local storage.
+
+## Production
+
+| What | Where |
+| --- | --- |
+| Dashboard (App Worker `themejs-app`) | https://themejs.clientra.tech |
+| Script, config, artwork, pings (Delivery Worker `themejs-delivery`) | https://themejs-cdn.clientra.tech |
+| D1 / KV / R2 | `themejs-db` / `themejs-config` / `themejs-artwork` |
+
+Both Workers read their live settings from `env.production` in their `wrangler.jsonc`. Each deploy runs the tests first.
+
+```bash
+npm run db:migrate:prod        # apply new migrations to themejs-db
+npm run artwork:upload:prod    # upload themes/artwork to themejs-artwork
+npm run deploy:delivery        # script + Delivery Worker
+npm run deploy:web             # dashboard
+```
+
+Sign-in emails go through Resend. The API key is a Worker secret, never in the repo:
+
+```bash
+cd apps/web && npx wrangler secret put RESEND_API_KEY --env production
+```

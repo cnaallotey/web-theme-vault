@@ -21,7 +21,11 @@
     "themes:migration": "tsx scripts/gen-theme-seed.ts",
     "db:migrate:local": "cd apps/web && wrangler d1 migrations apply theme-db --local --persist-to ../../.wrangler/state",
     "seed:db": "tsx scripts/seed-db.ts",
-    "kv:rebuild:local": "tsx scripts/rebuild-kv.ts"
+    "kv:rebuild:local": "tsx scripts/rebuild-kv.ts",
+    "db:migrate:prod": "cd apps/web && wrangler d1 migrations apply themejs-db --remote --env production",
+    "artwork:upload:prod": "tsx scripts/upload-artwork-prod.ts",
+    "deploy:delivery": "npm test && npm run build -w @theme/embed && npm run deploy -w @theme/delivery",
+    "deploy:web": "npm test && npm run deploy -w @theme/web"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
