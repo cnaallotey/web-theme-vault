@@ -7,6 +7,8 @@
  * theme into CSS on someone else's site.
  */
 
+import type { Ornament } from "./ornaments";
+
 export const CONFIG_VERSION = 1 as const;
 
 export const ELEMENT_TARGETS = ["buttons", "links", "headings", "header", "footer", "background"] as const;
@@ -106,6 +108,8 @@ export interface ThemeDocument {
   countdown?: Countdown;
   particles?: Particles;
   elements?: ElementRule[];
+  /** Pictures attached to parts of the site (see ornaments.ts). At most 8. */
+  ornaments?: Ornament[];
 }
 
 export interface Campaign {

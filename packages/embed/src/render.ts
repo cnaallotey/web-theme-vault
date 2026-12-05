@@ -1,5 +1,6 @@
 import type { Campaign } from "@theme/shared";
 import { renderBanner } from "./banner";
+import { loadOrnamentEngine } from "./ornament-loader";
 import { startParticles } from "./particles";
 import { buildCss } from "./styles";
 
@@ -18,7 +19,8 @@ export interface RenderOptions {
 
 /**
  * Renders one campaign and returns a function that removes every trace of it:
- * the element <style>, the --theme-accent variable and the Shadow DOM host.
+ * the element <style>, the --theme-accent variable and the Shadow DOM host
+ * (banner, effect and ornaments). Closing the banner removes all three.
  * If rendering fails halfway, whatever was added is removed before rethrowing.
  */
 export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
@@ -46,8 +48,8 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
     }
 
     // 2. Banner and effects: inside a Shadow DOM so nothing leaks either way.
-    const { banner, particles, countdown } = c.theme;
-    if (!o.preview && (o.dismissed || (!banner && !particles))) return teardown;
+    const { banner, particles, countdown, ornaments } = c.theme;
+    if (!o.preview && (o.dismissed || (!banner && !particles && !ornaments))) return teardown;
 
     const host = doc.createElement("div");
     host.setAttribute(ATTR, c.id);
@@ -76,6 +78,21 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
 
     const reduceMotion = o.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     if (particles && !reduceMotion) overlay.push(startParticles(root, particles, o.win));
+    if (ornaments) {
+      // The engine is a separate file, fetched only for themes that use it.
+      let removeOrnaments: (() => void) | null = null;
+      let gone = false;
+      loadOrnamentEngine(o.win, o.assetBase)
+        .then((engine) => {
+          if (gone || !engine) return;
+          removeOrnaments = engine.mount({ win: o.win, root, ornaments, assetBase: o.assetBase, reduceMotion });
+        })
+        .catch(() => {}); // No ornaments; everything else stays.
+      overlay.push(() => {
+        gone = true;
+        removeOrnaments?.();
+      });
+    }
     if (banner) {
       overlay.push(
         renderBanner(root, banner, countdown, {

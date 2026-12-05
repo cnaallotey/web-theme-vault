@@ -30,7 +30,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
             <Field label="Name">
               <input name="name" required maxLength={60} defaultValue={theme.name} className={inputClass} />
             </Field>
-            <ThemeEditor initial={theme.document} />
+            <ThemeEditor initial={theme.document} artBase={env.DELIVERY_ORIGIN} />
           </ActionForm>
         </Card>
       )}

@@ -4,6 +4,7 @@
  * this package free of runtime dependencies and anything account-related.
  */
 export * from "./schema";
+export * from "./ornaments";
 export * from "./site";
 export * from "./schedule";
 export * from "./validate";

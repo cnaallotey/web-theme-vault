@@ -22,13 +22,18 @@
         "elements": [
           {
             "target": "buttons",
-            "style": { "background": "#c62828", "color": "#ffffff", "borderColor": "#c62828", "hoverBackground": "#991b1b", "borderRadius": 10, "shadow": "soft" },
-            "decoration": "snowcap"
+            "style": { "background": "#c62828", "color": "#ffffff", "borderColor": "#c62828", "hoverBackground": "#991b1b", "borderRadius": 10, "shadow": "soft" }
           },
           { "target": "links", "style": { "color": "#b91c1c", "hoverColor": "#14532d" } },
           { "target": "headings", "style": { "color": "#14532d" } },
           { "target": "header", "style": { "background": "#14532d", "color": "#ffffff" }, "decoration": "sparkle" },
           { "target": "footer", "style": { "background": "#7f1d1d", "color": "#fef2f2" }, "decoration": "candy-stripe" }
+        ],
+        "ornaments": [
+          { "art": "santa-hat", "target": "logo", "anchor": "top-left", "size": 32, "rotate": -20 },
+          { "art": "holly", "target": "main-heading", "anchor": "top-right", "size": 36 },
+          { "art": "string-lights", "target": "header", "anchor": "bottom", "size": 20, "motion": "twinkle" },
+          { "art": "snow-pile", "target": "buttons", "anchor": "top", "size": 16 }
         ]
       }
     }

@@ -7,7 +7,7 @@ Seasonal and campaign themes for any website, added with one script tag. See [`s
 ```text
 apps/web          Next.js dashboard and API (vinext on Workers)
 apps/delivery     Delivery Worker: theme.js, config, artwork, ping
-packages/embed    Embed script (built to packages/embed/dist/theme.js)
+packages/embed    Embed script (dist/theme.js) and ornament engine (dist/ornaments.<hash>.js, art in art/)
 packages/shared   Config schema and types
 migrations        D1 migrations
 ```
@@ -18,7 +18,7 @@ Requires Node 22 or 24 (LTS). Everything runs locally; nothing here deploys.
 
 ```bash
 npm install
-npm run build          # embed (with 15 KB size check), delivery bundle, web
+npm run build          # embed (size checks: theme.js 15 KB, ornaments 10 KB), delivery bundle, web
 npm test               # all tests
 npm run typecheck
 npm run dev:delivery   # http://localhost:8787  (theme.js, /v1/config/:siteId)

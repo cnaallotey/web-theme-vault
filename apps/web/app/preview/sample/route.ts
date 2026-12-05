@@ -30,16 +30,16 @@ footer{background:#0f172a;color:#cbd5e1;padding:28px 0 90px}footer a{color:#e2e8
 </style>
 <script async src="${env.DELIVERY_ORIGIN}/theme.js" data-site="${site}"></script>
 </head><body>
-<header><div class="w"><strong>Sample Shop</strong><nav><a href="#">Home</a><a href="#">Gifts</a><a href="#">Contact</a></nav></div></header>
+<header><div class="w"><strong class="logo">Sample Shop</strong><nav><a href="#">Home</a><a href="#">Gifts</a><a href="#">Contact</a></nav></div></header>
 <main class="w">
 <h1>Gifts for everyone</h1><p>A sample page for previewing themes. <a href="#">Read more</a></p>
 <p><button class="p" type="button">Shop now</button> <a class="btn g" href="#">View gifts</a></p>
 <div class="accent">This box uses the theme's accent colour.</div>
 <h2>Popular</h2>
 <div class="grid">
-<div class="card"><div class="img"></div><h3>Wool scarf</h3><button class="p" type="button">Add to cart</button></div>
-<div class="card"><div class="img"></div><h3>Tea sampler</h3><button class="p" type="button">Add to cart</button></div>
-<div class="card"><div class="img"></div><h3>Candle set</h3><a class="btn g" href="#">Details</a></div>
+<div class="card product-card"><div class="img"></div><h3>Wool scarf</h3><button class="p" type="button">Add to cart</button></div>
+<div class="card product-card"><div class="img"></div><h3>Tea sampler</h3><button class="p" type="button">Add to cart</button></div>
+<div class="card product-card"><div class="img"></div><h3>Candle set</h3><a class="btn g" href="#">Details</a></div>
 </div>
 </main>
 <footer><div class="w">Sample Shop footer. <a href="#">Contact</a></div></footer>

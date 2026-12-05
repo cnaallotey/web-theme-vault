@@ -93,6 +93,24 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 - **Readability over decoration:** New Year's footer has no pattern, because multicolour confetti dots behind footer text hurt readability. Black Friday's footer stripes stay: they are one even grey, and the yellow text keeps about 6.9:1 on the lighter stripe.
 - **Still placeholders:** banner copy, link URLs (`example.com`) and artwork (`themes/artwork/placeholder/`), per the open artwork question.
 
+## Phase 7 (ornaments)
+
+Defaults approved Dec 5: ornament code in its own file, preset targets only, built-in library only, spec updated.
+
+- **Format:** `ThemeDocument.ornaments`, up to 8 per theme. Each names an art from the library, a target, an anchor (four corners and four edges), a size in px or % of the target, optional offset, rotation, per-layer colours, motion (sway, twinkle, bounce), "every one" or "first only", and hide on phones. `packages/shared/src/ornaments.ts` holds the format and the art manifest; `validate.ts` checks it like everything else and drops unknown fields.
+- **Art is CSS masks, not SVG markup.** Each picture is one or more single-colour SVG layers (`packages/embed/art/<art>/<n>.svg`). Each layer is drawn as a coloured box with the SVG as its `mask-image`, so a theme can recolour every layer and no SVG ever enters the host page. A test checks every file has only plain shapes: no script, links, styles, events or embedded data.
+- **Edge art** (snow pile, icicles, string lights) repeats along the top or bottom edge of its target and follows rounded corners. Other art keeps its proportions. Each art has a `sink`, how far it overlaps into its target, so a hat sits on the logo instead of floating above it.
+- **Served as static files of the Delivery Worker,** not from R2: art and engine ship and version together. `ornaments.<hash>.js` is cached for a year; art for a day. Both send `Access-Control-Allow-Origin: *`, needed for `integrity` and for CSS masks.
+- **Separate engine file:** theme.js knows the engine's hashed name and SRI hash at build time (esbuild `define`). It loads the engine only when the live campaign has ornaments. If the file cannot load (site CSP, offline, wrong hash) or the engine throws, the rest of the theme still shows. Sizes now: theme.js 8.96 KB, engine 4.28 KB gzip (limits 15 KB and 10 KB, both checked on every build).
+- **Placement:** ornaments are positioned from the target's on-screen box, in a layer inside the campaign's Shadow DOM. Targets in fixed elements use a fixed layer, so they do not lag on scroll. Positions update on resize, scroll, page changes (MutationObserver) and once a second as a safety net.
+- **Hiding:** an ornament hides when its target has no size, is `visibility:hidden`, is scrolled out of a clipping container, or is covered at its centre by something else, such as a menu, a cookie notice or our own banner.
+- **Limits:** 24 per ornament and 40 on a page. Closing the banner removes ornaments too.
+- **Targets are best guesses:** logo is the first element named like "logo" (not "logout"), preferring the picture inside, then the home link in the header. Main button is the largest visible button, preferring `primary`, `cta` or `hero` class names and anything above the fold. Product cards use common shop markup (`.product-card`, `li.product`, `[data-product-id]`, schema.org Product). Header and footer skip those inside articles and sections. Headings are measured by their text, not their full-width box.
+- **Built-in themes** got ornaments in migration `0005_ornaments.sql`: Christmas (Santa hat on the logo, holly by the main heading, twinkling lights under the header, snow on buttons; the snow replaces the old CSS snowcap on buttons), New Year (party hat, firework by the heading, a twinkling star on the main button), Black Friday (sale tags on product cards).
+- **White snow on white pages:** the snow pile's back layer is a light blue outline that peeks out above the snow, so it shows on light backgrounds.
+- **Dashboard:** an Ornaments section in the theme and campaign editors (`components/OrnamentsEditor.tsx`), with thumbnails drawn the same way as on sites. Form controls shared with the theme editor moved to `components/controls.tsx`.
+- **Not done yet:** uploaded artwork, a click-to-pick target in the preview, drag to position. The art is placeholder, per the open artwork question.
+
 ## Deployment (Dec 5, 2026)
 
 - **Hosts:** dashboard at `themejs.clientra.tech`, script and config at `themejs-cdn.clientra.tech` (chosen Dec 5). They are separate origins, so the dashboard's cookie and pages never share an origin with files served to client sites. Both names are one level under clientra.tech, so Cloudflare's free certificate covers them. They are Workers custom domains, which take priority over the `*.clientra.tech` wildcard that points to Vercel. `*.workers.dev` and preview URLs are off for both Workers.

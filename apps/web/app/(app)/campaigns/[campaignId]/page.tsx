@@ -50,7 +50,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
       <Card title="Dates and design">
         <ActionForm action={saveCampaignAction} hidden={hidden} submit="Save changes">
           <DateRange startsAt={campaign.startsAt} endsAt={campaign.endsAt} />
-          <ThemeEditor initial={campaign.settings} />
+          <ThemeEditor initial={campaign.settings} artBase={env.DELIVERY_ORIGIN} />
         </ActionForm>
       </Card>
 

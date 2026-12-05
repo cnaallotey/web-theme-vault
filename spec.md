@@ -3,6 +3,8 @@
 Dec 4, 2026 · @Charles
 
 > **Changed Dec 5, 2026:** themes can now restyle the site's own elements, the custom theme builder moved into the first release, and the marketplace is planned in the data model but not built. Changed lines are marked *(changed Dec 5)*.
+>
+> **Also changed Dec 5, 2026:** ornaments (pictures from a built-in library attached to parts of the site, like snow on buttons or a hat on the logo) moved into the first release. Those lines are marked *(ornaments, Dec 5)*.
 
 ## Overview
 
@@ -24,6 +26,7 @@ A managed platform that adds a holiday or campaign theme to any website with one
 | Themes | Christmas, New Year, Black Friday sale, custom theme builder *(changed Dec 5)* | Local calendar, marketplace (planned in the data model) |
 | Elements | Banner, particle effect, accent colour, countdown | Logo swaps, popups, promo codes |
 | Site elements *(changed Dec 5)* | Preset groups: buttons, links, headings, header and nav, footer, page background. Changes: colours, shape and borders, decorations | Click-to-pick in preview, typed CSS selectors, fonts |
+| Ornaments *(ornaments, Dec 5)* | Built-in library of layered SVG pictures (snow pile, icicles, string lights, Santa hat, holly, gift bow, star, party hat, firework, sale tag). Attach to preset targets: all buttons, main button, logo, headings, main heading, product cards, product images, header, footer. Change position, size, rotation, offset, motion and each layer's colour | Uploaded artwork, click-to-pick targets, more pictures |
 | Scheduling | Start date, end date, instant off switch | Yearly repeat |
 | Sites | Multiple sites per account | Client workspaces, approval links, white label |
 | Platforms | Any site that allows a script tag | Shopify app, WordPress plugin |
@@ -48,7 +51,7 @@ A managed platform that adds a holiday or campaign theme to any website with one
 **Building a theme** *(changed Dec 5)*
 
 1. Start from a built-in theme.
-2. Edit the banner, effects and the styles for each preset element group.
+2. Edit the banner, effects, ornaments and the styles for each preset element group. *(ornaments, Dec 5)*
 3. Preview it on a sample page and on the real site.
 4. Save it as a theme of your own. Only your account can use it.
 
@@ -64,6 +67,9 @@ A managed platform that adds a holiday or campaign theme to any website with one
 - Themes are data, never code. Site element styles use only an approved list of properties with checked values. *(changed Dec 5)*
 - All theme changes, including site element styles, are removed completely when a campaign ends or is switched off. *(changed Dec 5)*
 - Works on mobile and slow connections.
+- Ornament art comes only from the built-in library and is drawn as recoloured CSS masks, never inserted into the page as SVG markup. *(ornaments, Dec 5)*
+- Ornaments never block clicks, are hidden from screen readers, hide when their target is hidden or covered, stay still for reduced motion, and never run on checkout pages. *(ornaments, Dec 5)*
+- Ornament code is a separate file, loaded only for themes that use ornaments, under 10 KB compressed. The main script stays under 15 KB. *(ornaments, Dec 5)*
 
 ## Architecture
 
@@ -126,7 +132,7 @@ migrations        D1 migrations
 <script async src="https://cdn.example.com/theme.js" data-site="SITE_ID"></script>
 ```
 
-It reads the config, checks the dates, then renders the banner, effects and countdown inside a Shadow DOM so styles do not leak. Site element styles are written into a single `<style>` element that the script owns and removes when the theme ends. *(changed Dec 5)* Accent colour is exposed as the CSS variable `--theme-accent`, which sites opt into. The domain is a placeholder.
+It reads the config, checks the dates, then renders the banner, effects and countdown inside a Shadow DOM so styles do not leak. Site element styles are written into a single `<style>` element that the script owns and removes when the theme ends. *(changed Dec 5)* Accent colour is exposed as the CSS variable `--theme-accent`, which sites opt into. For themes with ornaments it loads `ornaments.<hash>.js` from the same host, with Subresource Integrity, and draws them in the same Shadow DOM. *(ornaments, Dec 5)* The domain is a placeholder.
 
 **Data model**
 
@@ -173,6 +179,7 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 - Christmas demand is short, so campaigns beyond holidays need to carry the rest of the year.
 - Overlays may clash with some site layouts. Preview before publishing is essential.
 - Strict content security policies may block the script.
+- Ornament targets (logo, main button, product cards) are best guesses from common markup, so some sites will need the preview to confirm placement. *(ornaments, Dec 5)*
 - A compromised script would affect every client site, so access to publishing it must be tightly limited.
 
 **Open questions**
@@ -180,7 +187,7 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 - [x] What is the product name? **themejs** *(decided Dec 5)*
 - [ ] Is this part of Clientra or a separate brand?
 - [ ] Should local buyers pay in cedis through Paystack?
-- [ ] Who designs the theme artwork?
+- [ ] Who designs the theme artwork? The ornament pictures are placeholders too. *(ornaments, Dec 5)*
 - [ ] Marketplace: who can sell themes? *(added Dec 5)*
 - [ ] Marketplace: what commission does the platform take? *(added Dec 5)*
 - [ ] Marketplace: how are sellers paid out? *(added Dec 5)*

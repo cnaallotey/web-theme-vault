@@ -21,6 +21,9 @@
       { "target": "headings", "style": { "color": "#111111" } },
       { "target": "header", "style": { "background": "#111111", "color": "#ffffff" } },
       { "target": "footer", "style": { "background": "#111111", "color": "#facc15" }, "decoration": "candy-stripe" }
+    ],
+    "ornaments": [
+      { "art": "sale-tag", "target": "product-cards", "anchor": "top-right", "size": 48, "rotate": 12 }
     ]
   }
 }

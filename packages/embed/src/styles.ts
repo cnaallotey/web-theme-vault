@@ -10,7 +10,7 @@ import type { Decoration, ElementRule, ElementStyle, ElementTarget } from "@them
 
 const LINK = "a:not(.btn):not(.button):not([role=button])";
 
-const SELECTORS: Record<ElementTarget, string[]> = {
+export const SELECTORS: Record<ElementTarget, string[]> = {
   buttons: [
     "button",
     "input[type=submit]",

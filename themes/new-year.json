@@ -22,6 +22,11 @@
       { "target": "headings", "style": { "color": "#0f1e3d" } },
       { "target": "header", "style": { "background": "#0f1e3d", "color": "#ffffff" }, "decoration": "sparkle" },
       { "target": "footer", "style": { "background": "#0f1e3d", "color": "#f8e7b0" } }
+    ],
+    "ornaments": [
+      { "art": "party-hat", "target": "logo", "anchor": "top-left", "size": 26, "rotate": -15, "colors": ["#f2c14e", "#0f1e3d", "#ffffff"] },
+      { "art": "firework", "target": "main-heading", "anchor": "top-right", "size": 48, "motion": "twinkle" },
+      { "art": "star", "target": "primary-button", "anchor": "top-right", "size": 22, "motion": "twinkle", "colors": ["#f2c14e"] }
     ]
   }
 }

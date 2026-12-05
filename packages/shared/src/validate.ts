@@ -15,6 +15,18 @@ import {
   type SiteConfig,
   type ThemeDocument,
 } from "./schema";
+import {
+  ANCHORS,
+  MATCHES,
+  MOTIONS,
+  ORNAMENT_ART,
+  ORNAMENT_ART_IDS,
+  ORNAMENT_LIMITS,
+  ORNAMENT_TARGETS,
+  SIZE_UNITS,
+  type Ornament,
+  type OrnamentArt,
+} from "./ornaments";
 import { isValidSiteId } from "./site";
 
 /**
@@ -167,6 +179,53 @@ function validateBanner(x: unknown, path: string, e: Errors): Banner | undefined
   return banner;
 }
 
+function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
+  const L = ORNAMENT_LIMITS;
+  if (!Array.isArray(x) || x.length > L.perTheme) {
+    e.add(path, `must be a list of at most ${L.perTheme} ornaments`);
+    return [];
+  }
+  const out: Ornament[] = [];
+  x.forEach((o, i) => {
+    const p = `${path}[${i}]`;
+    if (!isObject(o)) return e.add(p, "must be an object");
+    if (!oneOf(ORNAMENT_ART_IDS, o.art)) return e.add(`${p}.art`, `must be one of ${ORNAMENT_ART_IDS.join(", ")}`);
+    const art: OrnamentArt = ORNAMENT_ART[o.art];
+    const before = e.list.length;
+    if (!oneOf(ORNAMENT_TARGETS, o.target)) e.add(`${p}.target`, `must be one of ${ORNAMENT_TARGETS.join(", ")}`);
+    if (!oneOf(ANCHORS, o.anchor)) e.add(`${p}.anchor`, `must be one of ${ANCHORS.join(", ")}`);
+    else if (art.edge && o.anchor !== "top" && o.anchor !== "bottom") e.add(`${p}.anchor`, `${art.name} runs along an edge: use top or bottom`);
+    const unit = o.unit ?? "px";
+    if (!oneOf(SIZE_UNITS, unit)) e.add(`${p}.unit`, "must be px or %");
+    else {
+      const [min, max] = unit === "px" ? L.sizePx : L.sizePercent;
+      if (!intIn(o.size, min, max)) e.add(`${p}.size`, `must be a whole number from ${min} to ${max}`);
+    }
+    for (const key of ["offsetX", "offsetY"] as const) {
+      if (o[key] !== undefined && !intIn(o[key], -L.offset, L.offset)) e.add(`${p}.${key}`, `must be a whole number from -${L.offset} to ${L.offset}`);
+    }
+    if (o.rotate !== undefined && !intIn(o.rotate, -L.rotate, L.rotate)) e.add(`${p}.rotate`, `must be a whole number from -${L.rotate} to ${L.rotate}`);
+    if (o.colors !== undefined && (!Array.isArray(o.colors) || o.colors.length > art.layers.length || !o.colors.every(isColor))) {
+      e.add(`${p}.colors`, `must be up to ${art.layers.length} hex colours, one per layer`);
+    }
+    if (o.motion !== undefined && !oneOf(MOTIONS, o.motion)) e.add(`${p}.motion`, `must be one of ${MOTIONS.join(", ")}`);
+    if (o.match !== undefined && !oneOf(MATCHES, o.match)) e.add(`${p}.match`, "must be all or first");
+    if (o.hideOnMobile !== undefined && typeof o.hideOnMobile !== "boolean") e.add(`${p}.hideOnMobile`, "must be true or false");
+    if (e.list.length > before) return;
+    const orn: Ornament = { art: o.art, target: o.target as Ornament["target"], anchor: o.anchor as Ornament["anchor"], size: o.size as number };
+    if (unit === "%") orn.unit = "%";
+    if (o.offsetX) orn.offsetX = o.offsetX as number;
+    if (o.offsetY) orn.offsetY = o.offsetY as number;
+    if (o.rotate) orn.rotate = o.rotate as number;
+    if (o.colors !== undefined && (o.colors as string[]).length) orn.colors = [...(o.colors as string[])];
+    if (o.motion !== undefined && o.motion !== "none") orn.motion = o.motion as Ornament["motion"];
+    if (o.match === "first") orn.match = "first";
+    if (o.hideOnMobile === true) orn.hideOnMobile = true;
+    out.push(orn);
+  });
+  return out;
+}
+
 export function validateTheme(x: unknown, path = "theme", e = new Errors()): ThemeDocument {
   const out: ThemeDocument = {};
   if (!isObject(x)) {
@@ -196,6 +255,10 @@ export function validateTheme(x: unknown, path = "theme", e = new Errors()): The
     else out.particles = { kind: p.kind, density: p.density, ...(p.color ? { color: p.color as string } : {}) };
   }
   if (x.elements !== undefined) out.elements = validateRules(x.elements, `${path}.elements`, e);
+  if (x.ornaments !== undefined) {
+    const list = validateOrnaments(x.ornaments, `${path}.ornaments`, e);
+    if (list.length) out.ornaments = list;
+  }
   return out;
 }
 

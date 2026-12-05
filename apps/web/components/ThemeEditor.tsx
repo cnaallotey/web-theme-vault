@@ -14,13 +14,15 @@ import {
   type ElementTarget,
   type ThemeDocument,
 } from "@theme/shared";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fromLocalInput, timeZoneName, toLocalInput } from "../lib/client/time";
+import { ColorInput, Section, Select, Toggle } from "./controls";
+import { OrnamentsEditor } from "./OrnamentsEditor";
 import { Field, inputClass } from "./ui";
 
 /**
- * Edits a theme document: banner, countdown, effect, accent colour and the
- * site element groups. Writes the result as JSON into a hidden "document"
+ * Edits a theme document: banner, countdown, effect, accent colour, ornaments
+ * and the site element groups. Writes the result as JSON into a hidden "document"
  * field of the surrounding form. The same validator as the server runs here,
  * so problems show while editing; the server checks again on save.
  */
@@ -61,12 +63,6 @@ const STYLE_LABELS: Record<StyleKey, string> = {
 
 const COLOR_KEYS = new Set<StyleKey>(["background", "color", "borderColor", "hoverBackground", "hoverColor"]);
 
-/** <input type=color> only takes #rrggbb. */
-function toHex6(c: string | undefined, fallback = "#000000"): string {
-  if (!c) return fallback;
-  if (/^#[0-9a-f]{3,4}$/i.test(c)) return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`.toLowerCase();
-  return c.slice(0, 7).toLowerCase();
-}
 
 function defaultRule(target: ElementTarget, accent: string): ElementRule {
   switch (target) {
@@ -89,55 +85,6 @@ function useMounted() {
   return mounted;
 }
 
-function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
-  return (
-    <label className={`flex items-center gap-2 text-sm font-medium ${disabled ? "text-slate-400" : "text-slate-800"}`}>
-      <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      {label}
-    </label>
-  );
-}
-
-function ColorInput({ label, value, onChange, optional }: { label: string; value?: string; onChange: (v?: string) => void; optional?: boolean }) {
-  const on = value !== undefined;
-  return (
-    <div className="space-y-1">
-      <span className="flex items-center gap-2 text-xs font-medium text-slate-600">
-        {optional && <input type="checkbox" aria-label={`Set ${label}`} checked={on} onChange={(e) => onChange(e.target.checked ? "#000000" : undefined)} />}
-        {label}
-      </span>
-      <input
-        type="color"
-        aria-label={label}
-        disabled={!on}
-        value={toHex6(value)}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full cursor-pointer rounded border border-slate-300 bg-white disabled:cursor-not-allowed disabled:opacity-40"
-      />
-    </div>
-  );
-}
-
-function Select<T extends string>({ value, options, onChange, label }: { value: T; options: readonly T[]; onChange: (v: T) => void; label: string }) {
-  return (
-    <select aria-label={label} className={inputClass} value={value} onChange={(e) => onChange(e.target.value as T)}>
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {o.replace("-", " ")}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4">
-      <legend className="px-1 text-sm font-semibold text-slate-900">{title}</legend>
-      {children}
-    </fieldset>
-  );
-}
 
 function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: ElementRule) => void }) {
   const { style: keys, decoration } = FIELDS[rule.target];
@@ -204,7 +151,8 @@ function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: Eleme
   );
 }
 
-export function ThemeEditor({ initial, name = "document" }: { initial: ThemeDocument; name?: string }) {
+/** `artBase` is the delivery origin, so ornament pictures can be shown while editing. */
+export function ThemeEditor({ initial, name = "document", artBase }: { initial: ThemeDocument; name?: string; artBase?: string }) {
   const [doc, setDoc] = useState<ThemeDocument>(initial);
   const mounted = useMounted();
   const initialIcon = initial.banner?.icon;
@@ -356,6 +304,10 @@ export function ThemeEditor({ initial, name = "document" }: { initial: ThemeDocu
             </>
           )}
         </div>
+      </Section>
+
+      <Section title="Ornaments">
+        <OrnamentsEditor value={doc.ornaments ?? []} artBase={artBase} onChange={(o) => update({ ornaments: o.length ? o : undefined })} />
       </Section>
 
       <Section title="Site elements">
