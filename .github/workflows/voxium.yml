@@ -1,0 +1,28 @@
+name: Voxium architecture check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The rules come from the default branch, so a pull request cannot pass by editing its own rules.
+      # Running from an empty folder keeps npx from picking up a "voxium" the pull request ships itself.
+      - name: Check architecture
+        working-directory: ${{ runner.temp }}
+        env:
+          # The full ref name, because a tag called "origin/main" would win over the branch.
+          RULES_FROM: refs/remotes/origin/${{ github.event.repository.default_branch }}
+        run: npx --yes voxium@0.4.0 check --root "$GITHUB_WORKSPACE/repo" --rules-from "$RULES_FROM" --format github

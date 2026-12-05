@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "voxium": {
+      "command": "npx",
+      "args": [
+        "--yes",
+        "voxium@0.4.0",
+        "mcp"
+      ]
+    }
+  }
+}
