@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAssetKey, isColor, parseUtc, safeHttpUrl, validateSiteConfig, validateTheme } from "../src/index";
+import { checkTheme, isAssetKey, isColor, parseUtc, safeHttpUrl, validateSiteConfig } from "../src/index";
 import { christmas, demoConfig } from "./fixtures";
 
 const withTheme = (patch: (t: any) => void) => {
@@ -16,9 +16,8 @@ describe("validateSiteConfig", () => {
   });
 
   it("accepts the built-in Christmas theme", () => {
-    const e: any = { list: [] };
-    validateTheme(christmas().document, "theme", Object.assign(e, { add: (p: string, m: string) => e.list.push(`${p}: ${m}`) }));
-    expect(e.list).toEqual([]);
+    const r = checkTheme(christmas().document);
+    expect(r.ok ? [] : r.errors).toEqual([]);
   });
 
   it("uses the same theme in the demo config as the built-in one, plus a countdown", () => {

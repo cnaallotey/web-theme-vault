@@ -38,3 +38,15 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 - **Closing the banner** hides the banner and stops particles; element styles stay. Remembered per campaign in `localStorage`.
 - **Checkout pages:** on default checkout paths the script makes no request at all. On paths from the site's `excludePaths` the whole theme stays off. A once-a-second check follows single-page-app navigation and starts or ends campaigns on time; it stops once no campaign is live or upcoming.
 - **Artwork:** served from R2 with the content type taken from the extension, `nosniff` and a sandboxing CSP. The star icon is placeholder art.
+
+## Phase 3 (D1 schema and publishing)
+
+- **Schema:** `migrations/0001_initial.sql` holds the five spec tables. Additions: `sites.exclude_paths` (decision #6), `themes.account_id` and `themes.visibility` (Dec 5 scope change), `created_at` and `updated_at`, and a `UNIQUE (account_id, domain)` on sites. Two accounts can add the same domain because domains are not verified.
+- **Built-in themes** are generated from `themes/*.json` into a migration (`npm run themes:migration -- 0003_name`), validated first. Applied migrations are never edited.
+- **Campaign status** records intent only (`draft`, `published`, `off`). Whether it is scheduled, live or ended is worked out from the UTC dates.
+- **Campaign settings** hold the full theme document, copied from the theme when the draft is created and then edited. Editing the theme later does not change existing campaigns.
+- **Ownership:** every query in `apps/web/lib/server` filters on the account, and campaigns are reached through their site. Anything belonging to another account is reported as not found. `site-config.ts` takes a bare site ID and is internal: only called after an ownership check, or by the local rebuild script.
+- **One campaign at a time per site:** the overlap check and the status change run in one SQL statement, so two publishes at once cannot both pass. Back-to-back campaigns (one ends when the next starts) are allowed.
+- **Order of writes:** D1 first, then KV. If the KV write fails, the owner sees "saved, but the live site could not be updated" and can simply publish or switch off again; both are safe to repeat. `npm run kv:rebuild:local` rebuilds every site's KV copy from D1.
+- **Published config** holds only the site ID, exclude paths and live or upcoming published campaigns (ID, dates, theme). Ended campaigns are dropped on the next write.
+- **Off switch, measured locally:** the Delivery Worker served the new config immediately; the demo page dropped the theme on the first load after the browser's 60 s cache ran out. A page that stays open keeps the theme until the visitor navigates or reloads.

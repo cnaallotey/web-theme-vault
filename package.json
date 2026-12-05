@@ -17,7 +17,11 @@
     "dev:web": "npm run dev -w @theme/web",
     "dev:delivery": "npm run build -w @theme/embed && npm run dev -w @theme/delivery",
     "seed:local": "tsx scripts/seed-local.ts",
-    "demo": "node scripts/serve-demo.mjs"
+    "demo": "node scripts/serve-demo.mjs",
+    "themes:migration": "tsx scripts/gen-theme-seed.ts",
+    "db:migrate:local": "cd apps/web && wrangler d1 migrations apply theme-db --local --persist-to ../../.wrangler/state",
+    "seed:db": "tsx scripts/seed-db.ts",
+    "kv:rebuild:local": "tsx scripts/rebuild-kv.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

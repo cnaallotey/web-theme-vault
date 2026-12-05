@@ -30,9 +30,13 @@ Both Workers share local D1, KV and R2 data in `.wrangler/state`.
 ## Try the demo
 
 ```bash
-npm run seed:local     # validates demo/site-config.json, writes it to local KV, artwork to local R2
-npm run dev:delivery   # terminal 1
-npm run demo           # terminal 2: demo shop on http://localhost:8788
+npm run db:migrate:local   # create local D1 tables and built-in themes
+npm run seed:local         # artwork to local R2 (and the hand-written demo config to KV)
+npm run seed:db            # demo account, site and published campaign via the real publish code
+npm run dev:delivery       # terminal 1
+npm run demo               # terminal 2: demo shop on http://localhost:8788
 ```
+
+`npm run kv:rebuild:local` rebuilds every site's config in KV from D1.
 
 The demo shop links to test pages for checkout, an excluded path, a site with no config and an unreachable platform.

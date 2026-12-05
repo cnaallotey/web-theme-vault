@@ -197,6 +197,13 @@ export function validateTheme(x: unknown, path = "theme", e = new Errors()): The
   return out;
 }
 
+/** Validates one theme document on its own (built-in themes, the theme builder, campaign edits). */
+export function checkTheme(x: unknown, path = "theme"): Result<ThemeDocument> {
+  const e = new Errors();
+  const value = validateTheme(x, path, e);
+  return e.list.length ? { ok: false, errors: e.list } : { ok: true, value };
+}
+
 function validateCampaign(x: unknown, path: string, e: Errors): Campaign | undefined {
   if (!isObject(x)) return void e.add(path, "must be an object");
   const id = typeof x.id === "string" && CAMPAIGN_ID.test(x.id) ? x.id : void e.add(`${path}.id`, "must be 1 to 64 letters, digits, - or _");
