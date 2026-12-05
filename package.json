@@ -1,0 +1,24 @@
+{
+  "name": "theme-platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "npm run build -w @theme/embed && npm run build -w @theme/delivery && npm run build -w @theme/web",
+    "test": "vitest run",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check:size": "npm run check:size -w @theme/embed",
+    "dev:web": "npm run dev -w @theme/web",
+    "dev:delivery": "npm run build -w @theme/embed && npm run dev -w @theme/delivery"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "vitest": "^4.1.0"
+  }
+}

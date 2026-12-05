@@ -1,0 +1,31 @@
+// Delivery Worker: serves the embed script, published config and artwork.
+// Visitor traffic only. Never goes through the Next.js app.
+//
+// LOCAL ONLY: the IDs below are placeholders used by Wrangler's local storage.
+// They match apps/web/wrangler.jsonc so both Workers see the same local data.
+// Do not deploy and do not create remote resources without asking first.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "theme-delivery",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-05",
+  // theme.js is a static asset, served before the Worker runs.
+  "assets": {
+    "directory": "../../packages/embed/dist"
+  },
+  "kv_namespaces": [
+    { "binding": "CONFIG_KV", "id": "local-config-kv" }
+  ],
+  "r2_buckets": [
+    { "binding": "ARTWORK", "bucket_name": "theme-artwork-local" }
+  ],
+  // The Delivery Worker writes only sites.last_seen_at (Phase 5).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "theme-db",
+      "database_id": "local-theme-db",
+      "migrations_dir": "../../migrations"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+// App Worker: dashboard, auth, campaigns, publishing (Next.js via vinext).
+//
+// LOCAL ONLY: the IDs below are placeholders used by Wrangler's local storage.
+// They match apps/delivery/wrangler.jsonc so both Workers see the same local data.
+// Do not deploy and do not create remote resources without asking first.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "theme-app",
+  "compatibility_date": "2026-12-05",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "vinext/server/fetch-handler",
+  "assets": {
+    "directory": "dist/client",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "binding": "ASSETS",
+    "run_worker_first": ["/*", "!/_next/static/*", "!/*/_next/static/*"]
+  },
+  "kv_namespaces": [
+    { "binding": "CONFIG_KV", "id": "local-config-kv" }
+  ],
+  "r2_buckets": [
+    { "binding": "ARTWORK", "bucket_name": "theme-artwork-local" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "theme-db",
+      "database_id": "local-theme-db",
+      "migrations_dir": "../../migrations"
+    }
+  ]
+}
