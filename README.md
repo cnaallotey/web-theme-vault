@@ -53,3 +53,5 @@ npm run demo               # terminal 3: demo shop on http://localhost:8788
 Sign up at http://localhost:5173/signup. No email is sent locally (`MAIL_MODE=console`): the sign-in link is printed in the dashboard's terminal.
 
 Add the site `localhost` to preview on the demo shop. The shop's script tag uses the seeded site `demoSite01`, so a preview link for a new site falls back to that site's live theme there. Paste the new site's script tag into `demo/index.html` to preview it on the real page, or use the sample page shown under each preview link.
+
+Install detection: loading a page with the script sends one ping per browser a day. To ping again from the same browser, remove the `tpv1:ping:SITE_ID` entry from the shop page's local storage.

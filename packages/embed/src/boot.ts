@@ -1,8 +1,9 @@
 import { activeCampaign, hasPendingCampaign, isPreviewToken, isValidSiteId, type SiteConfig } from "@theme/shared";
 import { fetchConfig, type LoadedConfig } from "./fetch-config";
 import { isExcludedPath } from "./paths";
+import { sendPing } from "./ping";
 import { renderCampaign } from "./render";
-import { clearPreviewToken, isDismissed, readPreviewToken, setDismissed } from "./storage";
+import { claimPing, clearPreviewToken, isDismissed, readPreviewToken, setDismissed } from "./storage";
 
 const FLAG = "__themePlatformLoaded";
 const TIMEOUT_MS = 8000;
@@ -66,6 +67,11 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
     const url = previewToken ? `${base}/v1/preview/${previewToken}` : liveUrl;
     loaded ??= await fetchConfig(url, siteId, fetchImpl, timeout);
     if (!loaded) return null;
+
+    // Install detection: real pages only (not previews, not skipped paths), once a day per browser.
+    if (!previewToken && !isExcludedPath(w.location.pathname, loaded.config.excludePaths) && claimPing(w, siteId, Date.now())) {
+      sendPing(base, siteId, fetchImpl);
+    }
 
     let config: SiteConfig = loaded.config;
     let clockOffset = loaded.clockOffset;

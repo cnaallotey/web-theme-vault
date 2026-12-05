@@ -64,3 +64,16 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 - **Dates** are entered in the owner's time zone (shown on the form) and stored as UTC.
 - **Themes:** built-in themes are read-only. "Make a copy" creates a private theme the account can edit. A campaign copies the theme when created, so editing a theme never changes a running campaign.
 - **Headers:** dashboard pages send `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin` (sign-in tokens are in URLs) and `nosniff`.
+
+## Phase 5 (install detection)
+
+- **Ping:** after the script loads a site's config, it sends `POST /v1/ping` with the body `{"site":"SITE_ID"}` and nothing else: no cookies, no referrer, text/plain so there is no CORS preflight. Fire and forget; failures are ignored.
+- **How often:** at most once a day per browser and site, remembered as a local timestamp in `localStorage` (`tpv1:ping:SITE_ID`), which never leaves the browser. If storage is blocked the script does not ping, so it can never ping on every page. No ping on checkout pages, skipped paths or in preview mode. Request volume is about one small request per unique visitor per day. There is no random sampling, because the owner's own first visit must be detected straight away.
+- **Rate limit:** Workers rate limiting binding `PING_LIMITER`, 10 pings a minute per site ID, keyed on the site ID only (no visitor IP). Over the limit answers 429. The limit applies per Cloudflare location, as Workers rate limiting does. `namespace_id` is a placeholder.
+- **Only the site's own domain counts:** the request's `Origin` must match the site's domain, with or without `www.`. Pings from other domains, from the dashboard's sample preview page or without an Origin are ignored. A staging or preview domain that is not the added domain therefore does not count. `Origin` can be forged outside a browser, so this stops honest mistakes, not deliberate faking.
+- **Cost control:** checks run cheapest first: body size (128 bytes) and shape, Origin, rate limiter, then a cached KV read that proves the site exists, and only then one D1 `UPDATE` of `last_seen_at`. That update only runs when the stored time is over 10 minutes old, so a busy site writes to D1 at most about 6 times an hour.
+- **No information leak:** valid pings answer 204 whether or not anything was recorded, so the route does not reveal which site IDs exist.
+- **The Delivery Worker writes only `sites.last_seen_at`**, as the spec says. It reads `domain` in the same `UPDATE`'s condition.
+- **Dashboard:** "Not detected yet" (with what to do), "Detected, seen 3 hours ago", or "Not seen for N days" after 7 days. With once-a-day pings and 10-minute steps, "last seen" is approximate.
+- **Entry module rule:** workerd treats every named export of the Delivery Worker's `src/index.ts` as an entry point and will not start if one is not a handler. Helpers live in other files; `test/entry-exports.test.ts` enforces this. (Found in the local check: the tests passed but `wrangler dev` refused to start.)
+- **To confirm before deploying:** that Workers rate limiting is included in the chosen Workers plan at no extra cost.

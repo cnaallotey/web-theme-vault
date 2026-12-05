@@ -21,6 +21,26 @@ export function setDismissed(w: Window, campaignId: string): void {
   }
 }
 
+/** One install ping per browser and site at most once a day. */
+export const PING_EVERY_MS = 24 * 60 * 60 * 1000;
+const pingKey = (siteId: string) => `tpv1:ping:${siteId}`;
+
+/**
+ * True when this browser should send an install ping now, and records the
+ * time (a local timestamp that never leaves the browser). False when storage
+ * is unavailable, so blocked storage never means a ping on every page.
+ */
+export function claimPing(w: Window, siteId: string, now: number): boolean {
+  try {
+    const last = Number(w.localStorage.getItem(pingKey(siteId)));
+    if (last > 0 && last <= now && now - last < PING_EVERY_MS) return false;
+    w.localStorage.setItem(pingKey(siteId), String(now));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const PREVIEW_PARAM = "theme_preview";
 const PREVIEW_KEY = "tpv1:preview";
 

@@ -19,7 +19,12 @@
   "r2_buckets": [
     { "binding": "ARTWORK", "bucket_name": "theme-artwork-local" }
   ],
-  // The Delivery Worker writes only sites.last_seen_at (Phase 5).
+  // Install pings: at most 10 a minute per site ID (Workers rate limiting).
+  // namespace_id is a placeholder number chosen for this account.
+  "ratelimits": [
+    { "name": "PING_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // The Delivery Worker writes only sites.last_seen_at.
   "d1_databases": [
     {
       "binding": "DB",

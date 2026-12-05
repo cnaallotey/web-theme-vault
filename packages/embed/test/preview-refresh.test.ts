@@ -28,6 +28,8 @@ beforeEach(() => {
   resetPage("/");
   sessionStorage.clear();
   vi.useFakeTimers({ now: Date.parse(LIVE) });
+  // Install pings are covered in ping.test.ts; here only config requests are counted.
+  localStorage.setItem(`tpv1:ping:${SITE}`, String(Date.parse(LIVE)));
 });
 afterEach(() => {
   controller?.stop();

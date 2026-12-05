@@ -24,3 +24,25 @@ export function previewConfigKey(token: string): string {
 
 /** Site ID used by the dashboard's sample page when previewing a theme without a site. */
 export const SAMPLE_SITE_ID = "samplePreview";
+
+/**
+ * Install detection ping (spec: "an occasional ping with only the site ID").
+ * The body is `{"site":"SITE_ID"}` sent as text/plain, so browsers send it
+ * without a CORS preflight. Nothing else about the visitor is included.
+ */
+export const PING_MAX_BYTES = 128;
+
+export function pingBody(siteId: string): string {
+  return JSON.stringify({ site: siteId });
+}
+
+export function parsePing(text: string): string | null {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (typeof value !== "object" || value === null) return null;
+    const site = (value as { site?: unknown }).site;
+    return isValidSiteId(site) ? site : null;
+  } catch {
+    return null;
+  }
+}

@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import Link from "next/link";
 import { ActionForm, CopyText } from "../../../../components/forms";
 import { Card, Field, StateBadge, inputClass } from "../../../../components/ui";
+import { installStatus } from "../../../../lib/install-status";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
 import { getSite, listCampaigns, listThemes } from "../../../../lib/server";
@@ -30,14 +31,7 @@ export default async function SitePage({ params }: { params: Promise<{ siteId: s
         <div className="space-y-3 text-sm">
           <p>Add this line to every page, just before &lt;/head&gt;. It loads in the background and never blocks the page.</p>
           <CopyText value={snippet} />
-          <p className="text-slate-600">
-            Status:{" "}
-            {site.lastSeenAt ? (
-              <span className="font-medium text-emerald-700">script detected, last seen {fmt(site.lastSeenAt)}</span>
-            ) : (
-              <span className="font-medium text-slate-700">not detected yet</span>
-            )}
-          </p>
+          <InstallStatusLine lastSeenAt={site.lastSeenAt} />
         </div>
       </Card>
 
@@ -95,5 +89,31 @@ export default async function SitePage({ params }: { params: Promise<{ siteId: s
         </ActionForm>
       </Card>
     </>
+  );
+}
+
+function InstallStatusLine({ lastSeenAt }: { lastSeenAt: string | null }) {
+  const status = installStatus(lastSeenAt);
+  if (status.kind === "never") {
+    return (
+      <p className="text-slate-600">
+        Status: <span className="font-medium text-slate-800">not detected yet.</span> After adding the script, open any page of{" "}
+        your site (not a checkout page), then reload this page.
+      </p>
+    );
+  }
+  if (status.kind === "stale") {
+    return (
+      <p className="text-amber-800">
+        Status: <span className="font-medium">not seen for {status.days} days</span> (last {fmt(lastSeenAt)}). Check the script
+        is still on your site.
+      </p>
+    );
+  }
+  return (
+    <p className="text-slate-600">
+      Status: <span className="font-medium text-emerald-700">script detected</span>, last seen {status.ago}{" "}
+      <span className="text-slate-400">({fmt(lastSeenAt)})</span>
+    </p>
   );
 }
