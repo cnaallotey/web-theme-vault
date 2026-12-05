@@ -1,3 +1,4 @@
+import { isExcludePath, LIMITS } from "@theme/shared";
 import { AppError, notFound } from "./errors";
 import { normalizeDomain } from "./domain";
 import { newSiteId } from "./ids";
@@ -52,4 +53,25 @@ export async function createSite(env: Bindings, accountId: string, domainInput: 
   // An empty config, so the script finds a valid answer as soon as it is installed.
   await writeSiteConfig(env, id, now);
   return getSite(env, accountId, id);
+}
+
+/** Extra paths where nothing runs on this site, on top of the default checkout paths. */
+export async function updateExcludePaths(
+  env: Bindings,
+  accountId: string,
+  siteId: string,
+  input: string[],
+  now = new Date(),
+): Promise<Site> {
+  await getSite(env, accountId, siteId);
+  const paths = [...new Set(input.map((p) => p.trim()).filter(Boolean))];
+  const bad = paths.filter((p) => !isExcludePath(p));
+  if (bad.length || paths.length > LIMITS.excludePaths) {
+    throw new AppError("invalid", `Use up to ${LIMITS.excludePaths} paths that each start with /`, bad.map((p) => `Not a path: ${p}`));
+  }
+  await env.DB.prepare("UPDATE sites SET exclude_paths = ? WHERE id = ? AND account_id = ?")
+    .bind(JSON.stringify(paths), siteId, accountId)
+    .run();
+  await writeSiteConfig(env, siteId, now);
+  return getSite(env, accountId, siteId);
 }

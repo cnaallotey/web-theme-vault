@@ -1,10 +1,11 @@
-import { isAssetKey, isValidSiteId, siteConfigKey } from "@theme/shared";
+import { isAssetKey, isPreviewToken, isValidSiteId, previewConfigKey, siteConfigKey } from "@theme/shared";
 
 /**
  * Delivery Worker routes (spec):
  *   GET  /theme.js            static asset (packages/embed/dist), never reaches this code
  *   GET  /v1/config/:siteId   published config from KV, plus the server's clock
  *   GET  /v1/assets/:key      artwork from R2
+ *   GET  /v1/preview/:token   draft config behind a private, expiring preview link
  *   POST /v1/ping             install detection            (Phase 5)
  */
 
@@ -46,9 +47,20 @@ async function getConfig(siteId: string | undefined, env: Env): Promise<Response
   if (stored === null) return notFound();
   // The stored value is JSON written by the App Worker after validation, so it is
   // embedded as-is. `now` lets the script schedule against the server's clock.
-  const body = `{"now":${JSON.stringify(new Date().toISOString())},"config":${stored}}`;
-  return new Response(body, {
+  return new Response(withClock(stored), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": CONFIG_CACHE, ...CORS },
+  });
+}
+
+const withClock = (stored: string) => `{"now":${JSON.stringify(new Date().toISOString())},"config":${stored}}`;
+
+async function getPreview(token: string | undefined, env: Env): Promise<Response> {
+  if (!isPreviewToken(token)) return notFound("no-store");
+  // Read fresh every time (no KV edge cache): an owner previews right after saving.
+  const stored = await env.CONFIG_KV.get(previewConfigKey(token), "text");
+  if (stored === null) return notFound("no-store");
+  return new Response(withClock(stored), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "private, no-store", ...CORS },
   });
 }
 
@@ -82,6 +94,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   if (request.method === "GET") {
     const config = pathname.match(/^\/v1\/config\/([^/]+)$/);
     if (config) return getConfig(config[1], env);
+    const preview = pathname.match(/^\/v1\/preview\/([^/]+)$/);
+    if (preview) return getPreview(preview[1], env);
     const asset = pathname.match(/^\/v1\/assets\/(.+)$/);
     if (asset) return getAsset(asset[1], env);
   }

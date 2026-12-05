@@ -11,6 +11,8 @@ export interface RenderOptions {
   now: () => number;
   /** The visitor closed this campaign's banner earlier. */
   dismissed: boolean;
+  /** Opened through a private preview link: show a small "Theme preview" label. */
+  preview?: boolean;
   onDismiss: () => void;
 }
 
@@ -45,7 +47,7 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
 
     // 2. Banner and effects: inside a Shadow DOM so nothing leaks either way.
     const { banner, particles, countdown } = c.theme;
-    if (o.dismissed || (!banner && !particles)) return teardown;
+    if (!o.preview && (o.dismissed || (!banner && !particles))) return teardown;
 
     const host = doc.createElement("div");
     host.setAttribute(ATTR, c.id);
@@ -61,6 +63,16 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
       while (overlay.length) overlay.pop()!();
       host.remove();
     };
+
+    if (o.preview) {
+      const badge = doc.createElement("div");
+      badge.textContent = "Theme preview";
+      badge.style.cssText =
+        "position:fixed;top:8px;left:8px;z-index:2147483647;padding:4px 10px;border-radius:999px;" +
+        "background:#111827;color:#fff;font:600 12px/1.4 system-ui,sans-serif;pointer-events:none";
+      root.append(badge);
+    }
+    if (o.dismissed) return teardown;
 
     const reduceMotion = o.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     if (particles && !reduceMotion) overlay.push(startParticles(root, particles, o.win));

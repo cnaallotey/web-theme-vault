@@ -5,6 +5,25 @@ export interface Bindings {
   CONFIG_KV: KVNamespace;
 }
 
+/** Plain-text settings from wrangler.jsonc "vars". */
+export interface AppVars {
+  /** Where the dashboard runs, e.g. http://localhost:5173. Used for links and origin checks. */
+  APP_ORIGIN: string;
+  /** Where the Delivery Worker runs; goes into the install snippet. Placeholder domain in production. */
+  DELIVERY_ORIGIN: string;
+  /** "console" prints sign-in links to the terminal. Production provider not chosen yet. */
+  MAIL_MODE: string;
+  /** Local only: where a site with the domain "localhost" is served, for preview links. */
+  LOCALHOST_SITE_ORIGIN?: string;
+}
+
+export interface Session {
+  userId: string;
+  accountId: string;
+  email: string;
+  accountName: string;
+}
+
 export interface Site {
   id: string;
   domain: string;

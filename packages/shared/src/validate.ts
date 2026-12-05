@@ -67,6 +67,8 @@ export const isAssetKey = (x: unknown): x is string =>
 
 const CAMPAIGN_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const EXCLUDE_PATH = /^\/[A-Za-z0-9\-._~/%]*$/;
+export const isExcludePath = (x: unknown): x is string =>
+  typeof x === "string" && x.length <= LIMITS.excludePathLength && EXCLUDE_PATH.test(x);
 
 const oneOf = <T extends string>(list: readonly T[], x: unknown): x is T =>
   typeof x === "string" && (list as readonly string[]).includes(x);
@@ -230,7 +232,7 @@ export function validateSiteConfig(x: unknown): Result<SiteConfig> {
     if (
       !Array.isArray(list) ||
       list.length > LIMITS.excludePaths ||
-      !list.every((p) => typeof p === "string" && p.length <= LIMITS.excludePathLength && EXCLUDE_PATH.test(p))
+      !list.every(isExcludePath)
     ) {
       e.add("excludePaths", `must be up to ${LIMITS.excludePaths} paths starting with /`);
     } else excludePaths = list as string[];

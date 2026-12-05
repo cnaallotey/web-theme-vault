@@ -1,12 +1,14 @@
-import { activeCampaign, hasPendingCampaign, isValidSiteId } from "@theme/shared";
-import { fetchConfig } from "./fetch-config";
+import { activeCampaign, hasPendingCampaign, isPreviewToken, isValidSiteId, type SiteConfig } from "@theme/shared";
+import { fetchConfig, type LoadedConfig } from "./fetch-config";
 import { isExcludedPath } from "./paths";
 import { renderCampaign } from "./render";
-import { isDismissed, setDismissed } from "./storage";
+import { clearPreviewToken, isDismissed, readPreviewToken, setDismissed } from "./storage";
 
 const FLAG = "__themePlatformLoaded";
 const TIMEOUT_MS = 8000;
 const TICK_MS = 1000;
+/** Long-open pages re-check the config so the off switch and edits reach them. */
+export const REFRESH_MS = 5 * 60 * 1000;
 
 /**
  * Finds the site ID on the script tag:
@@ -30,8 +32,9 @@ export interface Controller {
 /**
  * Loads the config and keeps the page in step with it. Spec rules:
  * on any error or missing config it does nothing, and it never throws into
- * the host page. A once-a-second check starts and ends campaigns on time,
- * and follows single-page-app navigation onto and off checkout pages.
+ * the host page. A once-a-second check starts and ends campaigns on time and
+ * follows single-page-app navigation onto and off checkout pages; every five
+ * minutes, while the tab is visible, the config is fetched again.
  */
 export async function start(script: Element | null, opts: StartOptions = {}): Promise<Controller | null> {
   try {
@@ -46,18 +49,31 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
     if (isExcludedPath(w.location.pathname)) return null; // No request at all on checkout.
 
     const base = new URL(src, w.location.href).origin;
-    const loaded = await fetchConfig(
-      `${base}/v1/config/${siteId}`,
-      siteId,
-      opts.fetchImpl ?? w.fetch.bind(w),
-      opts.timeoutMs ?? TIMEOUT_MS,
-    );
+    const fetchImpl = opts.fetchImpl ?? w.fetch.bind(w);
+    const timeout = opts.timeoutMs ?? TIMEOUT_MS;
+    const liveUrl = `${base}/v1/config/${siteId}`;
+
+    let previewToken = readPreviewToken(w, isPreviewToken);
+    let loaded: LoadedConfig | null = null;
+    if (previewToken) {
+      loaded = await fetchConfig(`${base}/v1/preview/${previewToken}`, siteId, fetchImpl, timeout);
+      if (!loaded) {
+        // Expired or wrong site: leave preview mode and show the live site.
+        clearPreviewToken(w);
+        previewToken = null;
+      }
+    }
+    const url = previewToken ? `${base}/v1/preview/${previewToken}` : liveUrl;
+    loaded ??= await fetchConfig(url, siteId, fetchImpl, timeout);
     if (!loaded) return null;
-    const { config, clockOffset } = loaded;
+
+    let config: SiteConfig = loaded.config;
+    let clockOffset = loaded.clockOffset;
     const now = () => Date.now() + clockOffset;
 
-    let current: { id: string; teardown: () => void } | null = null;
-    let timer: number | undefined;
+    let current: { key: string; teardown: () => void } | null = null;
+    let ticker: number | undefined;
+    let refresher: number | undefined;
 
     const clear = () => {
       const c = current;
@@ -65,8 +81,9 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
       c?.teardown();
     };
     const stop = () => {
-      if (timer) w.clearInterval(timer);
-      timer = undefined;
+      if (ticker) w.clearInterval(ticker);
+      if (refresher) w.clearInterval(refresher);
+      ticker = refresher = undefined;
       clear();
     };
 
@@ -77,15 +94,18 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
         if (!w.document.body) return; // Try again on the next tick.
         const excluded = isExcludedPath(w.location.pathname, config.excludePaths);
         const campaign = excluded ? null : activeCampaign(config.campaigns, t);
-        if (campaign?.id === current?.id) return;
+        // Keyed on the whole campaign, so an edit to a live campaign re-renders it.
+        const key = campaign ? JSON.stringify(campaign) : "";
+        if (key === (current?.key ?? "")) return;
         clear();
         if (!campaign) return;
         current = {
-          id: campaign.id,
+          key,
           teardown: renderCampaign(campaign, {
             win: w,
             assetBase: base,
             now,
+            preview: previewToken !== null,
             dismissed: isDismissed(w, campaign.id),
             onDismiss: () => setDismissed(w, campaign.id),
           }),
@@ -95,8 +115,24 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
       }
     };
 
+    const refresh = async () => {
+      try {
+        if (w.document.visibilityState === "hidden") return;
+        const next = await fetchConfig(url, siteId, fetchImpl, timeout);
+        if (!next) return; // Platform unreachable: keep what is showing.
+        config = next.config;
+        clockOffset = next.clockOffset;
+        sync();
+      } catch {
+        // Keep what is showing.
+      }
+    };
+
     sync();
-    if (hasPendingCampaign(config.campaigns, now())) timer = w.setInterval(sync, TICK_MS);
+    if (hasPendingCampaign(config.campaigns, now())) {
+      ticker = w.setInterval(sync, TICK_MS);
+      refresher = w.setInterval(refresh, REFRESH_MS);
+    }
     return { stop };
   } catch {
     return null;

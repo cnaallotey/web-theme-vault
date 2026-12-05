@@ -40,3 +40,16 @@ npm run demo               # terminal 2: demo shop on http://localhost:8788
 `npm run kv:rebuild:local` rebuilds every site's config in KV from D1.
 
 The demo shop links to test pages for checkout, an excluded path, a site with no config and an unreachable platform.
+
+## Try the dashboard
+
+```bash
+npm run db:migrate:local   # once, and after pulling new migrations
+npm run dev:delivery       # terminal 1: http://localhost:8787
+npm run dev:web            # terminal 2: dashboard on http://localhost:5173
+npm run demo               # terminal 3: demo shop on http://localhost:8788
+```
+
+Sign up at http://localhost:5173/signup. No email is sent locally (`MAIL_MODE=console`): the sign-in link is printed in the dashboard's terminal.
+
+Add the site `localhost` to preview on the demo shop. The shop's script tag uses the seeded site `demoSite01`, so a preview link for a new site falls back to that site's live theme there. Paste the new site's script tag into `demo/index.html` to preview it on the real page, or use the sample page shown under each preview link.
