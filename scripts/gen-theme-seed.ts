@@ -1,9 +1,9 @@
 /**
- * Writes migrations/0002_builtin_themes.sql from themes/*.json.
+ * Writes a migration with every built-in theme from themes/*.json (as upserts).
  * Every theme is validated first. Re-run after editing a built-in theme and
  * add the output as a NEW migration (applied migrations must not change).
  *
- *   npm run themes:migration -- 0002_builtin_themes
+ *   npm run themes:migration -- 0004_new_year_black_friday
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";

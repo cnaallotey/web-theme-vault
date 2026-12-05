@@ -1,0 +1,26 @@
+{
+  "id": "black-friday",
+  "name": "Black Friday sale",
+  "note": "Built-in theme. Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. No particles: a sale theme stays calm and fast. No countdown: owners add one per campaign.",
+  "document": {
+    "accent": "#facc15",
+    "banner": {
+      "text": "Black Friday: our biggest sale of the year is on.",
+      "position": "bottom",
+      "background": "#111111",
+      "color": "#ffffff",
+      "icon": "placeholder/black-friday/tag.svg",
+      "link": { "url": "https://example.com/deals", "label": "Shop the deals" }
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": { "background": "#facc15", "color": "#111111", "borderColor": "#111111", "borderWidth": 2, "borderStyle": "solid", "hoverBackground": "#111111", "hoverColor": "#facc15", "borderRadius": 4, "shadow": "none" }
+      },
+      { "target": "links", "style": { "color": "#a14a00", "hoverColor": "#111111" } },
+      { "target": "headings", "style": { "color": "#111111" } },
+      { "target": "header", "style": { "background": "#111111", "color": "#ffffff" } },
+      { "target": "footer", "style": { "background": "#111111", "color": "#facc15" }, "decoration": "candy-stripe" }
+    ]
+  }
+}

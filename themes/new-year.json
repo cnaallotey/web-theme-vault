@@ -1,0 +1,27 @@
+{
+  "id": "new-year",
+  "name": "New Year",
+  "note": "Built-in theme. Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. No countdown: a fixed date would go stale, so owners add one per campaign.",
+  "document": {
+    "accent": "#d4a017",
+    "banner": {
+      "text": "Happy New Year! Start the year with something new.",
+      "position": "bottom",
+      "background": "#0f1e3d",
+      "color": "#ffffff",
+      "icon": "placeholder/new-year/burst.svg",
+      "link": { "url": "https://example.com/new", "label": "See what's new" }
+    },
+    "particles": { "kind": "confetti", "density": "medium" },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": { "background": "#f2c14e", "color": "#0f1e3d", "borderColor": "#f2c14e", "hoverBackground": "#0f1e3d", "hoverColor": "#f2c14e", "borderRadius": 24, "shadow": "glow" }
+      },
+      { "target": "links", "style": { "color": "#8a6100", "hoverColor": "#0f1e3d" } },
+      { "target": "headings", "style": { "color": "#0f1e3d" } },
+      { "target": "header", "style": { "background": "#0f1e3d", "color": "#ffffff" }, "decoration": "sparkle" },
+      { "target": "footer", "style": { "background": "#0f1e3d", "color": "#f8e7b0" } }
+    ]
+  }
+}

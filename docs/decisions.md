@@ -77,3 +77,14 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 - **Dashboard:** "Not detected yet" (with what to do), "Detected, seen 3 hours ago", or "Not seen for N days" after 7 days. With once-a-day pings and 10-minute steps, "last seen" is approximate.
 - **Entry module rule:** workerd treats every named export of the Delivery Worker's `src/index.ts` as an entry point and will not start if one is not a handler. Helpers live in other files; `test/entry-exports.test.ts` enforces this. (Found in the local check: the tests passed but `wrangler dev` refused to start.)
 - **To confirm before deploying:** that Workers rate limiting is included in the chosen Workers plan at no extra cost.
+
+## Phase 6 (New Year and Black Friday themes)
+
+- **Two new built-in themes** in `themes/new-year.json` and `themes/black-friday.json`, shipped by migration `0004_new_year_black_friday.sql` (generated; it upserts all built-in themes, so Christmas is rewritten unchanged).
+  - **New Year:** midnight navy and gold, pill buttons with a glow, sparkle pattern on the header, falling confetti, a starburst icon.
+  - **Black Friday sale:** black and yellow, square bordered buttons that invert on hover, diagonal stripes on the footer, a price-tag icon, no particles (a sale theme stays calm and fast).
+- **Same building blocks as Christmas:** no new decorations or effects, so the embed script did not change.
+- **No countdowns in built-in themes:** a fixed date would go stale after one season. Owners add a countdown per campaign in the editor.
+- **Contrast:** every built-in theme must meet WCAG AA (4.5:1) for banner text, element text on its own background, hover states, and text without a background on a white page. `packages/shared/test/builtin-themes.test.ts` checks it.
+- **Readability over decoration:** New Year's footer has no pattern, because multicolour confetti dots behind footer text hurt readability. Black Friday's footer stripes stay: they are one even grey, and the yellow text keeps about 6.9:1 on the lighter stripe.
+- **Still placeholders:** banner copy, link URLs (`example.com`) and artwork (`themes/artwork/placeholder/`), per the open artwork question.

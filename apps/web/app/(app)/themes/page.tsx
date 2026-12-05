@@ -31,7 +31,7 @@ export default async function ThemesPage() {
                 </Link>
               )}
               <ActionForm action={copyThemeAction} hidden={{ sourceId: t.id }} submit="Make a copy" variant="secondary" className="flex flex-wrap items-center gap-2">
-                <input name="name" required maxLength={60} defaultValue={`My ${t.name}`} aria-label="Name for the copy" className={`${inputClass} max-w-[14rem]`} />
+                <input name="name" required maxLength={60} defaultValue={t.own ? `${t.name} copy` : `My ${t.name}`} aria-label="Name for the copy" className={`${inputClass} max-w-[14rem]`} />
               </ActionForm>
             </div>
           </Card>
