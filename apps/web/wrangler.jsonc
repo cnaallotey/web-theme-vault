@@ -16,7 +16,7 @@
     "binding": "ASSETS",
     "run_worker_first": ["/*", "!/_next/static/*", "!/*/_next/static/*"]
   },
-  // LOCAL values. Production values are placeholders until the product name and
+  // LOCAL values. Production values are placeholders until the product
   // domains are decided (spec open questions): set them before any deploy.
   "vars": {
     "APP_ORIGIN": "http://localhost:5173",

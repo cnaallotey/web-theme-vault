@@ -15,7 +15,7 @@ export const consoleMailer: Mailer = {
 
 /**
  * PLACEHOLDER: the production email provider and sending domain are not chosen
- * yet (they depend on the product name). Until then only "console" works.
+ * yet (the sending domain depends on the product domain). Until then only "console" works.
  */
 const notConfigured: Mailer = {
   async sendSignInLink() {

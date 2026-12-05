@@ -177,7 +177,7 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 
 **Open questions**
 
-- [ ] What is the product name?
+- [x] What is the product name? **themejs** *(decided Dec 5)*
 - [ ] Is this part of Clientra or a separate brand?
 - [ ] Should local buyers pay in cedis through Paystack?
 - [ ] Who designs the theme artwork?

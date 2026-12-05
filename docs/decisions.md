@@ -19,6 +19,10 @@ Choices made while building. `spec.md` stays the source of truth; this file reco
 | 12 | Install ping | Sent on a sample of page loads, rate limited by site ID, Origin checked against the site's domain. |
 | — | Scope change | Site element theming (preset groups; colours, shape and borders, decorations) and the theme builder are in the first release. Marketplace planned in the data model only. See `spec.md`. |
 
+## Product name (Dec 5, 2026)
+
+- **themejs**, written in lower case as given. It replaces the `PRODUCT_NAME` placeholder in the dashboard and README. Still open: the domains (dashboard, script and sending email address), so `cdn.example.com` and the email provider stay placeholders. Internal identifiers that people never see (`tpv1:` storage keys, `data-theme-platform`) are unchanged.
+
 ## Tooling (Phase 1)
 
 - **vinext 1.4.7** for the App Worker. `npx vinext check` reported 100% compatible. Scaffolded with `create-vinext-app --legacy-wrangler-cloudflare-init` so local dev and deploys use Wrangler, as the spec says, instead of the newer `cf` CLI (still `1.0.0-rc` at the time).

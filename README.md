@@ -1,4 +1,4 @@
-# PRODUCT_NAME
+# themejs
 
 Seasonal and campaign themes for any website, added with one script tag. See [`spec.md`](spec.md) (source of truth) and [`docs/decisions.md`](docs/decisions.md).
 

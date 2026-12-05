@@ -11,7 +11,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-6">
             <Link href="/sites" className="font-semibold">
-              PRODUCT_NAME
+              themejs
             </Link>
             <nav className="flex gap-4 text-sm text-slate-600">
               <Link className="hover:text-slate-900" href="/sites">
