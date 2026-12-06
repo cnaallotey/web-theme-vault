@@ -7,7 +7,10 @@
  * layer without any SVG markup ever being inserted into the page.
  */
 
-/** Parts of the site an ornament can attach to. Found by the embed script's own selectors. */
+/**
+ * Parts of the site an ornament can attach to. Found by the embed script's own
+ * selectors, except "custom": an ID or class the owner names in `selector`.
+ */
 export const ORNAMENT_TARGETS = [
   "buttons",
   "primary-button",
@@ -18,6 +21,7 @@ export const ORNAMENT_TARGETS = [
   "product-images",
   "header",
   "footer",
+  "custom",
 ] as const;
 export type OrnamentTarget = (typeof ORNAMENT_TARGETS)[number];
 
@@ -46,7 +50,17 @@ export const ORNAMENT_LIMITS = {
   /** Drawn on one page at most, all ornaments together. */
   instancesPerPage: 40,
   instancesPerOrnament: 24,
+  /** Characters in a custom selector. */
+  selector: 100,
 } as const;
+
+/**
+ * A custom target: one ID (#hero-logo) or one or more classes on the same
+ * element (.add-to-cart.primary). Letters, digits, - and _ only, so nothing
+ * but a plain ID or class lookup ever reaches the visitor's page.
+ */
+const CUSTOM_SELECTOR = /^(?:#-?[A-Za-z_][A-Za-z0-9_-]*|(?:\.-?[A-Za-z_][A-Za-z0-9_-]*)+)$/;
+export const isCustomSelector = (x: unknown): x is string => typeof x === "string" && x.length <= ORNAMENT_LIMITS.selector && CUSTOM_SELECTOR.test(x);
 
 export interface ArtLayer {
   name: string;
@@ -186,6 +200,8 @@ export const artLayerPath = (art: OrnamentArtId, index: number) => `/art/${art}/
 export interface Ornament {
   art: OrnamentArtId;
   target: OrnamentTarget;
+  /** Required when `target` is "custom", and only then: see isCustomSelector. */
+  selector?: string;
   anchor: Anchor;
   size: number;
   /** Defaults to px. */

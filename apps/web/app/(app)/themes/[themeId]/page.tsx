@@ -5,7 +5,7 @@ import { ThemeEditor } from "../../../../components/ThemeEditor";
 import { Card, Field, inputClass } from "../../../../components/ui";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
-import { getTheme, listSites } from "../../../../lib/server";
+import { getPalette, getTheme, listSites } from "../../../../lib/server";
 import { saveThemeAction, themePreviewAction } from "../../actions";
 
 export default async function ThemePage({ params }: { params: Promise<{ themeId: string }> }) {
@@ -13,6 +13,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
   const { themeId } = await params;
   const theme = await orNotFound(getTheme(env, session.accountId, themeId));
   const sites = await listSites(env, session.accountId);
+  const palette = await getPalette(env, session.accountId);
 
   return (
     <>
@@ -30,7 +31,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
             <Field label="Name">
               <input name="name" required maxLength={60} defaultValue={theme.name} className={inputClass} />
             </Field>
-            <ThemeEditor initial={theme.document} artBase={env.DELIVERY_ORIGIN} />
+            <ThemeEditor initial={theme.document} artBase={env.DELIVERY_ORIGIN} palette={palette} fileName={theme.name} />
           </ActionForm>
         </Card>
       )}

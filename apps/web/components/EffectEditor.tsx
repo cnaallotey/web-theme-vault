@@ -1,6 +1,7 @@
 "use client";
 
 import { LIMITS, PARTICLE_KINDS, type ParticleKind, type Particles, type ThemeDocument } from "@theme/shared";
+import type { ReactNode } from "react";
 import { Choice, ColorInput, Section, TextButton, withField } from "./controls";
 import { Field, inputClass } from "./ui";
 
@@ -35,7 +36,7 @@ const WIND_OPTIONS = [
 /** Starting colours for each new swatch, so added colours differ from each other. */
 const NEW_COLORS = ["#ffffff", "#facc15", "#f43f5e"];
 
-export function EffectSection({ doc, update }: { doc: ThemeDocument; update: (patch: Partial<ThemeDocument>) => void }) {
+export function EffectSection({ doc, update, aside }: { doc: ThemeDocument; update: (patch: Partial<ThemeDocument>) => void; aside?: ReactNode }) {
   const p = doc.particles;
   const set = <K extends keyof Particles>(key: K, value: Particles[K] | undefined) => update({ particles: withField(p!, key, value) });
   const colors = p ? (p.colors ?? (p.color ? [p.color] : [])) : [];
@@ -47,7 +48,7 @@ export function EffectSection({ doc, update }: { doc: ThemeDocument; update: (pa
   const [lo, hi] = LIMITS.particleOpacity;
 
   return (
-    <Section title="Effect">
+    <Section title="Effect" aside={aside}>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field label="Particles" hint="Never shown to visitors who prefer reduced motion.">
           <select

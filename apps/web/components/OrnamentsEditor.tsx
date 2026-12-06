@@ -10,6 +10,7 @@ import {
   anchorsFor,
   artLayerPath,
   defaultOrnament,
+  isCustomSelector,
   type Ornament,
   type OrnamentArt,
   type OrnamentArtId,
@@ -35,7 +36,18 @@ const TARGET_LABELS: Record<OrnamentTarget, string> = {
   "product-images": "Product images",
   header: "Header",
   footer: "Footer",
+  custom: "An ID or class you name",
 };
+
+/** Says what is wrong with a typed selector in plain words, or nothing when it is fine. */
+export function selectorProblem(sel: string): string | null {
+  if (isCustomSelector(sel as unknown)) return null;
+  if (!sel.trim()) return "Type the ID or class of the element, like #hero-logo or .add-to-cart.";
+  if (!/^[#.]/.test(sel)) return "Start with # for an ID or . for a class.";
+  if (/\s/.test(sel)) return "Use one ID or class with no spaces. To need two classes on the same element, join them: .btn.primary";
+  if (sel.length > ORNAMENT_LIMITS.selector) return `Keep it to ${ORNAMENT_LIMITS.selector} characters.`;
+  return "Use only letters, digits, - and _, and do not start a name with a digit.";
+}
 
 const art = (id: OrnamentArtId): OrnamentArt => ORNAMENT_ART[id];
 
@@ -102,7 +114,17 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
     const fresh = defaultOrnament(id, o.target);
     // Keep where it goes if the new art can go there; layers differ, so colours reset.
     const anchor = anchorsFor(id).includes(o.anchor) ? o.anchor : fresh.anchor;
-    onChange({ ...fresh, anchor, ...(o.match ? { match: o.match } : {}), ...(o.hideOnMobile ? { hideOnMobile: true } : {}) });
+    onChange({
+      ...fresh,
+      anchor,
+      ...(o.selector !== undefined ? { selector: o.selector } : {}),
+      ...(o.match ? { match: o.match } : {}),
+      ...(o.hideOnMobile ? { hideOnMobile: true } : {}),
+    });
+  };
+  const changeTarget = (target: OrnamentTarget) => {
+    const { selector, ...rest } = o;
+    onChange(target === "custom" ? { ...rest, target, selector: selector ?? "" } : { ...rest, target });
   };
   const [min, max] = (o.unit ?? "px") === "px" ? ORNAMENT_LIMITS.sizePx : ORNAMENT_LIMITS.sizePercent;
   const L = ORNAMENT_LIMITS;
@@ -114,7 +136,7 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-slate-900">{a.name}</p>
           <p className="text-xs text-slate-500">
-            {TARGET_LABELS[o.target]}, {o.anchor.replace("-", " ")}
+            {o.target === "custom" ? o.selector || "ID or class not set" : TARGET_LABELS[o.target]}, {o.anchor.replace("-", " ")}
           </p>
         </div>
         <button type="button" onClick={onRemove} className="text-sm font-medium text-red-700 underline">
@@ -132,7 +154,7 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
           </select>
         </Field>
         <Field label="Attach to">
-          <select className={inputClass} value={o.target} onChange={(e) => set("target", e.target.value as OrnamentTarget)}>
+          <select className={inputClass} value={o.target} onChange={(e) => changeTarget(e.target.value as OrnamentTarget)}>
             {ORNAMENT_TARGETS.map((t) => (
               <option key={t} value={t}>
                 {TARGET_LABELS[t]}
@@ -177,6 +199,7 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
           </select>
         </Field>
       </div>
+      {o.target === "custom" && <SelectorField value={o.selector ?? ""} onChange={(v) => set("selector", v)} />}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {a.layers.map((l, i) => (
           <ColorInput
@@ -236,5 +259,29 @@ export function OrnamentsEditor({ value, onChange, artBase }: { value: Ornament[
         {full && <span className="text-xs text-slate-500">A theme can have up to {ORNAMENT_LIMITS.perTheme} ornaments.</span>}
       </div>
     </div>
+  );
+}
+
+/** The owner's own target: an ID or class from their site, checked as they type. */
+function SelectorField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const problem = selectorProblem(value);
+  return (
+    <Field
+      label="ID or class"
+      hint="Find it with your browser's Inspect tool. Use #name for an ID or .name for a class; every element with that class gets the ornament, up to the limit. Check the preview to see where it lands."
+    >
+      <input
+        className={`${inputClass} font-mono`}
+        value={value}
+        maxLength={ORNAMENT_LIMITS.selector}
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        placeholder="#hero-logo or .add-to-cart"
+        aria-invalid={problem !== null}
+        onChange={(e) => onChange(e.target.value.trim())}
+      />
+      {problem && value && <span className="block text-xs text-red-700">{problem}</span>}
+    </Field>
   );
 }

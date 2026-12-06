@@ -43,7 +43,10 @@ describe("ornament art library", () => {
 
 describe("ornament validation", () => {
   it("accepts every target and keeps only known fields", () => {
-    for (const target of ORNAMENT_TARGETS) expect(errors([defaultOrnament("star", target)])).toEqual([]);
+    for (const target of ORNAMENT_TARGETS) {
+      const o = { ...defaultOrnament("star", target), ...(target === "custom" ? { selector: "#hero" } : {}) };
+      expect(errors([o])).toEqual([]);
+    }
     const [o] = value([{ ...defaultOrnament("santa-hat"), onload: "alert(1)", svg: "<script>", colors: ["#00ff00"] }])!;
     expect(JSON.stringify(o)).not.toContain("alert");
     expect(JSON.stringify(o)).not.toContain("script");

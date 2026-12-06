@@ -131,7 +131,7 @@ export function mount(o: MountOptions): () => void {
     const refind = () => {
       let total = 0;
       o.ornaments.forEach((orn, i) => {
-        let found = findTargets(doc, orn.target, win);
+        let found = findTargets(doc, orn.target, win, orn.selector);
         if (orn.match === "first") found = found.filter(isRendered).slice(0, 1);
         const room = Math.min(ORNAMENT_LIMITS.instancesPerOrnament, ORNAMENT_LIMITS.instancesPerPage - total);
         found = found.slice(0, Math.max(0, room));
