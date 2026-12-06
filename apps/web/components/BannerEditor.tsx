@@ -1,6 +1,7 @@
 "use client";
 
 import { LIMITS, type Banner, type Countdown, type ThemeDocument } from "@theme/shared";
+import type { ReactNode } from "react";
 import { fromLocalInput, timeZoneName, toLocalInput } from "../lib/client/time";
 import { Choice, ColorInput, Section, TextButton, Toggle, withField } from "./controls";
 import { Field, inputClass } from "./ui";
@@ -38,7 +39,7 @@ const END_OPTIONS = [
   ["banner", "Remove the banner"],
 ] as const;
 
-export function BannerSection({ doc, update, accent, initialIcon }: { doc: ThemeDocument; update: Update; accent: string; initialIcon?: string }) {
+export function BannerSection({ doc, update, accent, initialIcon, aside }: { doc: ThemeDocument; update: Update; accent: string; initialIcon?: string; aside?: ReactNode }) {
   const banner = doc.banner;
   const set = <K extends keyof Banner>(key: K, value: Banner[K] | undefined) => update({ banner: withField(banner!, key, value) });
   const messages = banner?.messages ?? [];
@@ -55,7 +56,7 @@ export function BannerSection({ doc, update, accent, initialIcon }: { doc: Theme
   };
 
   return (
-    <Section title="Banner">
+    <Section title="Banner" aside={aside}>
       <Toggle label="Show a banner" checked={!!banner} onChange={toggle} />
       {banner && (
         <div className="space-y-3">
@@ -149,11 +150,11 @@ export function BannerSection({ doc, update, accent, initialIcon }: { doc: Theme
   );
 }
 
-export function CountdownSection({ doc, update, mounted }: { doc: ThemeDocument; update: Update; mounted: boolean }) {
+export function CountdownSection({ doc, update, mounted, aside }: { doc: ThemeDocument; update: Update; mounted: boolean; aside?: ReactNode }) {
   const cd = doc.countdown;
   const set = <K extends keyof Countdown>(key: K, value: Countdown[K] | undefined) => update({ countdown: withField(cd!, key, value) });
   return (
-    <Section title="Countdown">
+    <Section title="Countdown" aside={aside}>
       <Toggle
         label="Show a countdown in the banner"
         disabled={!doc.banner}

@@ -7,6 +7,7 @@ export * from "./auth";
 export * from "./campaigns";
 export * from "./errors";
 export * from "./mailer";
+export * from "./palette";
 export * from "./previews";
 export * from "./sites";
 export * from "./themes";

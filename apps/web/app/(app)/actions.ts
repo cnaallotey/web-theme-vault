@@ -15,6 +15,7 @@ import {
   createThemePreview,
   getSite,
   publishCampaign,
+  savePalette,
   switchOffCampaign,
   updateCampaign,
   updateExcludePaths,
@@ -161,4 +162,9 @@ export async function themePreviewAction(_prev: ActionResult<PreviewLinks>, form
       },
     };
   });
+}
+
+/** Saves the account's brand colours. Called from the theme builder, outside the theme form. */
+export async function savePaletteAction(colors: string[]): Promise<ActionResult<string[]>> {
+  return run(async (s) => ({ ok: true, message: "Brand colours saved", data: await savePalette(env, s.accountId, colors) }));
 }

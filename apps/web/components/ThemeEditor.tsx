@@ -12,10 +12,13 @@ import {
   type ElementTarget,
   type ThemeDocument,
 } from "@theme/shared";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
+import { record, redo, startHistory, undo } from "../lib/client/history";
 import { fromLocalInput, timeZoneName, toLocalInput } from "../lib/client/time";
+import { resetSection, sectionChanged, type SectionId } from "../lib/client/theme-sections";
 import { BannerSection, CountdownSection } from "./BannerEditor";
-import { ColorInput, Section, Toggle } from "./controls";
+import { BrandPalette, EditorToolbar, ResetButton } from "./BuilderTools";
+import { ColorInput, PaletteContext, Section, Toggle } from "./controls";
 import { EffectSection } from "./EffectEditor";
 import { OrnamentsEditor } from "./OrnamentsEditor";
 import { Field, inputClass } from "./ui";
@@ -151,19 +154,54 @@ function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: Eleme
   );
 }
 
-/** `artBase` is the delivery origin, so ornament pictures can be shown while editing. */
-export function ThemeEditor({ initial, name = "document", artBase }: { initial: ThemeDocument; name?: string; artBase?: string }) {
-  const [doc, setDoc] = useState<ThemeDocument>(initial);
+/** Fields where Ctrl/Cmd+Z should undo typing, not the last theme change. */
+const TYPING = /^(?:text|search|url|email|number|tel|datetime-local)$/;
+const isTyping = (t: EventTarget) => t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && TYPING.test(t.type));
+
+/**
+ * `initial` is the saved version: sections can be reset to it. `artBase` is the
+ * delivery origin, so ornament pictures can be shown while editing. `palette`
+ * turns on the account's brand colours; `fileName` names downloaded theme files.
+ */
+export function ThemeEditor({
+  initial,
+  name = "document",
+  artBase,
+  palette: savedPalette,
+  fileName = "theme",
+}: {
+  initial: ThemeDocument;
+  name?: string;
+  artBase?: string;
+  palette?: string[];
+  fileName?: string;
+}) {
+  const [history, setHistory] = useState(() => startHistory(initial));
+  const [palette, setPalette] = useState(savedPalette ?? []);
+  const doc = history.present;
   const mounted = useMounted();
   const initialIcon = initial.banner?.icon;
   const check = useMemo(() => checkTheme(doc), [doc]);
   const accent = doc.accent ?? "#c62828";
   const update = (patch: Partial<ThemeDocument>) =>
-    setDoc((d) => {
-      const next = { ...d, ...patch } as Record<string, unknown>;
+    setHistory((h) => {
+      const next = { ...h.present, ...patch } as Record<string, unknown>;
       for (const k of Object.keys(patch)) if (next[k] === undefined) delete next[k];
-      return next as ThemeDocument;
+      return record(h, next as ThemeDocument, Date.now());
     });
+  /** A whole new document as its own undo step: imports and resets. */
+  const replace = (next: ThemeDocument) => setHistory((h) => record(h, next, Date.now(), 0));
+  const resetAside = (id: SectionId, label: string) => (
+    <ResetButton show={sectionChanged(doc, initial, id)} onReset={() => replace(resetSection(doc, initial, id))} section={label} />
+  );
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || isTyping(e.target)) return;
+    const key = e.key.toLowerCase();
+    if (key !== "z" && key !== "y") return;
+    e.preventDefault();
+    setHistory((h) => (key === "y" || e.shiftKey ? redo(h) : undo(h)));
+  };
 
   const rules = doc.elements ?? [];
   const ruleFor = (t: ElementTarget) => rules.find((r) => r.target === t);
@@ -174,23 +212,35 @@ export function ThemeEditor({ initial, name = "document", artBase }: { initial: 
   };
 
   return (
-    <div className="space-y-4">
+    <PaletteContext.Provider value={palette}>
+    <div className="space-y-4" onKeyDown={onKeyDown}>
       <input type="hidden" name={name} value={JSON.stringify(doc)} />
 
-      <Section title="Accent colour">
+      <EditorToolbar
+        canUndo={history.past.length > 0}
+        canRedo={history.future.length > 0}
+        onUndo={() => setHistory(undo)}
+        onRedo={() => setHistory(redo)}
+        doc={doc}
+        name={fileName}
+        onImport={replace}
+      />
+      {savedPalette && <BrandPalette palette={palette} onChange={setPalette} suggestion={accent} />}
+
+      <Section title="Accent colour" aside={resetAside("accent", "accent colour")}>
         <Toggle label="Give the site an accent colour (CSS variable --theme-accent)" checked={doc.accent !== undefined} onChange={(on) => update({ accent: on ? accent : undefined })} />
         {doc.accent !== undefined && <ColorInput label="Accent" value={doc.accent} onChange={(v) => update({ accent: v })} />}
       </Section>
 
-      <BannerSection doc={doc} update={update} accent={accent} initialIcon={initialIcon} />
-      <CountdownSection doc={doc} update={update} mounted={mounted} />
-      <EffectSection doc={doc} update={update} />
+      <BannerSection doc={doc} update={update} accent={accent} initialIcon={initialIcon} aside={resetAside("banner", "banner")} />
+      <CountdownSection doc={doc} update={update} mounted={mounted} aside={resetAside("countdown", "countdown")} />
+      <EffectSection doc={doc} update={update} aside={resetAside("effect", "effect")} />
 
-      <Section title="Ornaments">
+      <Section title="Ornaments" aside={resetAside("ornaments", "ornaments")}>
         <OrnamentsEditor value={doc.ornaments ?? []} artBase={artBase} onChange={(o) => update({ ornaments: o.length ? o : undefined })} />
       </Section>
 
-      <Section title="Site elements">
+      <Section title="Site elements" aside={resetAside("elements", "site elements")}>
         <p className="text-xs text-slate-500">
           Restyles the site&apos;s own elements while the campaign runs. Sites vary, so check the preview before publishing.
         </p>
@@ -216,6 +266,7 @@ export function ThemeEditor({ initial, name = "document", artBase }: { initial: 
         </div>
       )}
     </div>
+    </PaletteContext.Provider>
   );
 }
 

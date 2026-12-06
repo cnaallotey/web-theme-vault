@@ -5,7 +5,7 @@ import { DateRange, ThemeEditor } from "../../../../components/ThemeEditor";
 import { Card, StateBadge } from "../../../../components/ui";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
-import { getCampaign, getSite, getTheme } from "../../../../lib/server";
+import { getCampaign, getPalette, getSite, getTheme } from "../../../../lib/server";
 import { campaignPreviewAction, publishAction, saveCampaignAction, switchOffAction } from "../../actions";
 
 const STATE_HELP: Record<string, string> = {
@@ -22,6 +22,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
   const campaign = await orNotFound(getCampaign(env, session.accountId, campaignId));
   const site = await getSite(env, session.accountId, campaign.siteId);
   const theme = await getTheme(env, session.accountId, campaign.themeId).catch(() => null);
+  const palette = await getPalette(env, session.accountId);
   const hidden = { campaignId: campaign.id };
 
   return (
@@ -50,7 +51,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
       <Card title="Dates and design">
         <ActionForm action={saveCampaignAction} hidden={hidden} submit="Save changes">
           <DateRange startsAt={campaign.startsAt} endsAt={campaign.endsAt} />
-          <ThemeEditor initial={campaign.settings} artBase={env.DELIVERY_ORIGIN} />
+          <ThemeEditor initial={campaign.settings} artBase={env.DELIVERY_ORIGIN} palette={palette} fileName={`${theme?.name ?? "Campaign"} for ${site.domain}`} />
         </ActionForm>
       </Card>
 
