@@ -46,8 +46,6 @@ export const SEASONS: Season[] = [
   { id: "new-year", name: "New Year", dates: "Dec 31" },
 ];
 
-export const PLATFORMS = ["Shopify", "WordPress", "WooCommerce", "Webflow", "Squarespace", "Wix", "Framer", "Ghost", "Next.js", "Plain HTML"];
-
 export const STEPS = [
   {
     title: "Paste one script tag",
@@ -64,17 +62,54 @@ export const STEPS = [
 ];
 
 export const CHANGES = [
-  { id: "banner", name: "Holiday banner and countdown", body: "A sale banner at the top or bottom of every page, with a link and a countdown timer to Christmas, New Year or the end of your Black Friday sale." },
-  { id: "effects", name: "Snow, confetti and sparkle", body: "Falling snow for Christmas, confetti for New Year, sparkle for anything else. Light enough for phones, and never in the way of a click." },
-  { id: "ornaments", name: "Ornaments on your site", body: "Snow piled on your buttons, a Santa hat on your logo, string lights under your header, sale tags on product cards." },
-  { id: "elements", name: "Buttons, links and headings", body: "Recolour buttons, links, headings, header, footer and page background, with rounded corners, borders, shadows and holiday patterns." },
+  {
+    id: "banner",
+    name: "Holiday banner and countdown",
+    body: "A sale banner at the top or bottom of every page, with a link and a countdown timer to Christmas, New Year or the end of your Black Friday sale.",
+  },
+  {
+    id: "effects",
+    name: "Snow, confetti and sparkle",
+    body: "Falling snow for Christmas, confetti for New Year, sparkle for anything else. Light enough for phones, and never in the way of a click.",
+  },
+  {
+    id: "ornaments",
+    name: "Ornaments on your site",
+    body: "Snow piled on your buttons, a Santa hat on your logo, string lights under your header, sale tags on product cards.",
+  },
+  {
+    id: "elements",
+    name: "Buttons, links and headings",
+    body: "Recolour buttons, links, headings, header, footer and page background, with rounded corners, borders, shadows and holiday patterns.",
+  },
 ];
 
 export const FACTS = [
-  { title: "Script size, compressed", value: 9, unit: "KB", label: "It loads after your page, so it never holds it up." },
-  { title: "Time to reach visitors", value: 5, unit: "min", label: "For any change, or the off switch, to reach everyone." },
-  { title: "Cookies set", value: 0, unit: "", label: "No cookies and no visitor tracking. Your visitors' data stays yours." },
-  { title: "Checkout pages touched", value: 0, unit: "", label: "Nothing runs on cart, checkout or payment pages." },
+  {
+    title: "Script size, compressed",
+    value: 9,
+    unit: "KB",
+    label: "It loads after your page, so it never holds it up.",
+  },
+  {
+    title: "Time to reach visitors",
+    value: 5,
+    unit: "min",
+    label: "For any change, or the off switch, to reach everyone.",
+  },
+  {
+    title: "Cookies set",
+    value: 0,
+    unit: "",
+    label:
+      "No cookies and no visitor tracking. Your visitors' data stays yours.",
+  },
+  {
+    title: "Checkout pages touched",
+    value: 0,
+    unit: "",
+    label: "Nothing runs on cart, checkout or payment pages.",
+  },
 ];
 
 /**
@@ -82,16 +117,43 @@ export const FACTS = [
  * (inclusive). The year is the coming season's, worked out when shown.
  */
 export const CAMPAIGNS = [
-  { id: "black-friday", name: "Black Friday sale", from: "11-27", to: "11-30", note: "Banner, countdown, sale tags" },
-  { id: "christmas", name: "Christmas", from: "12-01", to: "12-26", note: "Snow, ornaments, red buttons" },
-  { id: "new-year", name: "New Year", from: "12-31", to: "01-02", note: "Confetti, gold, party hats" },
+  {
+    id: "black-friday",
+    name: "Black Friday sale",
+    from: "11-27",
+    to: "11-30",
+    note: "Banner, countdown, sale tags",
+  },
+  {
+    id: "christmas",
+    name: "Christmas",
+    from: "12-01",
+    to: "12-26",
+    note: "Snow, ornaments, red buttons",
+  },
+  {
+    id: "new-year",
+    name: "New Year",
+    from: "12-31",
+    to: "01-02",
+    note: "Confetti, gold, party hats",
+  },
 ] as const;
 export const PLANNER_RANGE = { from: "11-16", to: "01-08" };
 
 export const AGENCY_POINTS = [
-  { name: "Every client site in one account", body: "Add as many sites as you manage and schedule each one's Christmas, New Year and Black Friday campaigns ahead of time." },
-  { name: "Preview links for client sign-off", body: "Send a private link that shows the theme on the client's real site. Nobody else sees it, and it expires after a day." },
-  { name: "Install check", body: "The dashboard shows when each site last loaded the script, so you know the tag is still in place before the season starts." },
+  {
+    name: "Every client site in one account",
+    body: "Add as many sites as you manage and schedule each one's Christmas, New Year and Black Friday campaigns ahead of time.",
+  },
+  {
+    name: "Preview links for client sign-off",
+    body: "Send a private link that shows the theme on the client's real site. Nobody else sees it, and it expires after a day.",
+  },
+  {
+    name: "Install check",
+    body: "The dashboard shows when each site last loaded the script, so you know the tag is still in place before the season starts.",
+  },
 ];
 
 export const PLATFORM_GUIDES = [

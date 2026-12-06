@@ -61,3 +61,37 @@ export function Section({ title, children }: { title: string; children: ReactNod
     </fieldset>
   );
 }
+
+/** A select whose options carry their own labels: [value, label]. */
+export function Choice<T extends string>({ value, options, onChange, label }: { value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <select aria-label={label} className={inputClass} value={value} onChange={(e) => onChange(e.target.value as T)}>
+      {options.map(([v, text]) => (
+        <option key={v} value={v}>
+          {text}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function TextButton({ children, onClick, disabled, danger }: { children: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`text-sm font-medium underline disabled:opacity-40 ${danger ? "text-red-700" : "text-slate-800"}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Sets `key` on a copy of `obj`, or removes it when `value` is undefined, so optional fields never linger as undefined. */
+export function withField<T extends object, K extends keyof T>(obj: T, key: K, value: T[K] | undefined): T {
+  const next = { ...obj };
+  if (value === undefined) delete next[key];
+  else next[key] = value;
+  return next;
+}
