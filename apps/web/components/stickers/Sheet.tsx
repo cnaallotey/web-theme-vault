@@ -48,7 +48,10 @@ const WHERE: Record<OrnamentTarget, string> = {
   "product-cards": "product cards",
   "product-images": "product images",
   header: "the header",
+  nav: "the menu",
   footer: "the footer",
+  cart: "the cart icon",
+  prices: "prices",
   custom: "an ID or class you name",
 };
 

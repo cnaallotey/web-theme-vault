@@ -2,7 +2,6 @@
 
 import {
   MATCHES,
-  MOTIONS,
   ORNAMENT_ART,
   ORNAMENT_ART_IDS,
   ORNAMENT_LIMITS,
@@ -11,13 +10,14 @@ import {
   artLayerPath,
   defaultOrnament,
   isCustomSelector,
+  type Motion,
   type Ornament,
   type OrnamentArt,
   type OrnamentArtId,
   type OrnamentTarget,
 } from "@theme/shared";
 import { useState } from "react";
-import { ColorInput, Select, Toggle } from "./controls";
+import { Choice, ColorInput, Select, Toggle } from "./controls";
 import { Field, inputClass } from "./ui";
 
 /**
@@ -35,7 +35,10 @@ const TARGET_LABELS: Record<OrnamentTarget, string> = {
   "product-cards": "Product cards",
   "product-images": "Product images",
   header: "Header",
+  nav: "Menu",
   footer: "Footer",
+  cart: "Cart icon",
+  prices: "Prices",
   custom: "An ID or class you name",
 };
 
@@ -48,6 +51,23 @@ export function selectorProblem(sel: string): string | null {
   if (sel.length > ORNAMENT_LIMITS.selector) return `Keep it to ${ORNAMENT_LIMITS.selector} characters.`;
   return "Use only letters, digits, - and _, and do not start a name with a digit.";
 }
+
+const MOTION_OPTIONS: readonly (readonly [Motion, string])[] = [
+  ["none", "Still"],
+  ["sway", "Sway"],
+  ["twinkle", "Twinkle (layers blink)"],
+  ["bounce", "Bounce"],
+  ["float", "Float"],
+  ["pulse", "Pulse"],
+  ["wiggle", "Wiggle now and then"],
+  ["spin", "Spin"],
+];
+
+const SPEED_OPTIONS = [
+  ["slow", "Slow"],
+  ["medium", "Medium"],
+  ["fast", "Fast"],
+] as const;
 
 const art = (id: OrnamentArtId): OrnamentArt => ORNAMENT_ART[id];
 
@@ -86,6 +106,13 @@ function Thumb({ o, artBase }: { o: Ornament; artBase?: string }) {
   );
 }
 
+/** A copy of `o` without the given keys. */
+function withoutKeys<T extends object>(o: T, ...keys: (keyof T)[]): T {
+  const next = { ...o };
+  for (const k of keys) delete next[k];
+  return next;
+}
+
 function NumberField({ label, value, min, max, onChange }: { label: string; value: number | undefined; min: number; max: number; onChange: (v: number | undefined) => void }) {
   return (
     <Field label={label}>
@@ -120,6 +147,10 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
       ...(o.selector !== undefined ? { selector: o.selector } : {}),
       ...(o.match ? { match: o.match } : {}),
       ...(o.hideOnMobile ? { hideOnMobile: true } : {}),
+      ...(o.hideOnDesktop ? { hideOnDesktop: true } : {}),
+      ...(o.flip ? { flip: true } : {}),
+      ...(o.shadow ? { shadow: true } : {}),
+      ...(o.opacity ? { opacity: o.opacity } : {}),
     });
   };
   const changeTarget = (target: OrnamentTarget) => {
@@ -185,7 +216,31 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
         </Field>
         <NumberField label="Rotate (degrees)" value={o.rotate} min={-L.rotate} max={L.rotate} onChange={(v) => set("rotate", v || undefined)} />
         <Field label="Motion" hint="Still for visitors who prefer reduced motion.">
-          <Select label="Motion" value={o.motion ?? "none"} options={MOTIONS} onChange={(v) => set("motion", v === "none" ? undefined : v)} />
+          <Choice
+            label="Motion"
+            value={o.motion ?? "none"}
+            options={MOTION_OPTIONS}
+            onChange={(v) => onChange(v === "none" ? withoutKeys(o, "motion", "speed") : { ...o, motion: v })}
+          />
+        </Field>
+        {o.motion && (
+          <Field label="Motion speed">
+            <Choice label="Motion speed" value={o.speed ?? "medium"} options={SPEED_OPTIONS} onChange={(v) => set("speed", v === "medium" ? undefined : v)} />
+          </Field>
+        )}
+        <Field label={`Opacity: ${o.opacity ?? L.opacity[1]}%`}>
+          <input
+            type="range"
+            className="w-full"
+            min={L.opacity[0]}
+            max={L.opacity[1]}
+            step={5}
+            value={o.opacity ?? L.opacity[1]}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              set("opacity", v === L.opacity[1] ? undefined : v);
+            }}
+          />
         </Field>
         <NumberField label="Move right (px)" value={o.offsetX} min={-L.offset} max={L.offset} onChange={(v) => set("offsetX", v || undefined)} />
         <NumberField label="Move down (px)" value={o.offsetY} min={-L.offset} max={L.offset} onChange={(v) => set("offsetY", v || undefined)} />
@@ -215,7 +270,12 @@ function OrnamentCard({ o, onChange, onRemove, artBase }: { o: Ornament; onChang
           />
         ))}
       </div>
-      <Toggle label="Hide on phones (narrower than 640px)" checked={!!o.hideOnMobile} onChange={(on) => set("hideOnMobile", on || undefined)} />
+      <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <Toggle label="Mirror it" checked={!!o.flip} onChange={(on) => set("flip", on || undefined)} />
+        <Toggle label="Drop shadow" checked={!!o.shadow} onChange={(on) => set("shadow", on || undefined)} />
+        <Toggle label="Hide on phones (narrower than 640px)" checked={!!o.hideOnMobile} onChange={(on) => onChange({ ...withoutKeys(o, "hideOnMobile", "hideOnDesktop"), ...(on ? { hideOnMobile: true } : {}) })} />
+        <Toggle label="Hide on larger screens" checked={!!o.hideOnDesktop} onChange={(on) => onChange({ ...withoutKeys(o, "hideOnMobile", "hideOnDesktop"), ...(on ? { hideOnDesktop: true } : {}) })} />
+      </div>
     </div>
   );
 }

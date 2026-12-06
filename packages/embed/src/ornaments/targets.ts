@@ -9,15 +9,10 @@ import { SELECTORS } from "../styles";
  */
 
 const BUTTONS = SELECTORS.buttons.join(",");
-const PRODUCT_CARDS = [
-  ".product-card",
-  ".product-item",
-  ".product-tile",
-  ".product-grid-item",
-  "li.product",
-  "[data-product-id]",
-  '[itemtype$="/Product"]',
-].join(",");
+const PRODUCT_CARDS = SELECTORS.cards.join(",");
+const PRICES = SELECTORS.prices.join(",");
+// A cart link or button: by its address, its label or its class.
+const CART = 'a[href*="/cart"],a[href*="/basket"],[aria-label*="cart" i],[aria-label*="basket" i],[class*=cart-icon],[class*=cart-link],[class*=header__icon--cart]';
 const PRODUCT_IMAGE = "img,picture,svg,[class*=image],[class*=img]";
 // Matches come back in page order, which puts a header logo first on most sites.
 const LOGO = [
@@ -102,6 +97,12 @@ export function findTargets(doc: Document, target: OrnamentTarget, win: Window, 
       return outermost(all(doc, PRODUCT_CARDS))
         .map((card) => card.querySelector(PRODUCT_IMAGE))
         .filter((el): el is Element => el !== null);
+    case "nav":
+      return outermost(all(doc, "nav,[role=navigation]"));
+    case "cart":
+      return outermost(all(doc, CART));
+    case "prices":
+      return outermost(all(doc, PRICES));
     case "header":
     case "footer":
       return outermost(all(doc, SELECTORS[target].join(",")).filter((el) => !el.parentElement?.closest(NOT_SECTION)));
@@ -109,4 +110,4 @@ export function findTargets(doc: Document, target: OrnamentTarget, win: Window, 
 }
 
 /** Text targets are measured by their text, not their full-width block. */
-export const TEXT_TARGETS: ReadonlySet<OrnamentTarget> = new Set(["headings", "main-heading"]);
+export const TEXT_TARGETS: ReadonlySet<OrnamentTarget> = new Set(["headings", "main-heading", "prices"]);

@@ -192,7 +192,7 @@ describe("ornament engine", () => {
     expect(node!.style.top).toBe("190.4px");
     expect(node!.style.width).toBe("120px");
     const layers = Array.from(node!.querySelectorAll<HTMLElement>(".l"));
-    expect(layers).toHaveLength(2);
+    expect(layers).toHaveLength(ORNAMENT_ART["snow-pile"].layers.length);
     expect(layers[0]!.style.background).toMatch(/#000000|rgb\(0, 0, 0\)/);
     expect(layers[1]!.style.getPropertyValue("mask-image")).toContain("https://cdn.example.com/art/snow-pile/2.svg");
     expect(o.root.querySelector(".L")!.getAttribute("aria-hidden")).toBe("true");
@@ -264,7 +264,7 @@ describe("ornament engine", () => {
     document.body.innerHTML = `<button data-rect="0,0,100,40"></button>`;
     const moving = opts([{ ...defaultOrnament("string-lights", "buttons"), anchor: "top" }]);
     const stopA = mount(moving);
-    expect(moving.root.querySelectorAll(".twinkle").length).toBe(3);
+    expect(moving.root.querySelectorAll(".twinkle").length).toBe(ORNAMENT_ART["string-lights"].layers.length - 1);
     stopA();
     const still = { ...opts([{ ...defaultOrnament("string-lights", "buttons"), anchor: "top" as const, motion: "sway" as const }]), reduceMotion: true };
     const stopB = mount(still);

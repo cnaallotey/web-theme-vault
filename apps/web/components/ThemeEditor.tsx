@@ -1,17 +1,6 @@
 "use client";
 
-import {
-  BORDER_STYLES,
-  DECORATIONS,
-  ELEMENT_TARGETS,
-  LIMITS,
-  SHADOWS,
-  checkTheme,
-  type ElementRule,
-  type ElementStyle,
-  type ElementTarget,
-  type ThemeDocument,
-} from "@theme/shared";
+import { checkTheme, type ThemeDocument } from "@theme/shared";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { record, redo, startHistory, undo } from "../lib/client/history";
 import { fromLocalInput, timeZoneName, toLocalInput } from "../lib/client/time";
@@ -20,7 +9,9 @@ import { BannerSection, CountdownSection } from "./BannerEditor";
 import { BrandPalette, EditorToolbar, ResetButton } from "./BuilderTools";
 import { ColorInput, PaletteContext, Section, Toggle } from "./controls";
 import { EffectSection } from "./EffectEditor";
+import { ElementsEditor } from "./ElementsEditor";
 import { OrnamentsEditor } from "./OrnamentsEditor";
+import { FontFaces, PopupSection } from "./PopupEditor";
 import { Field, inputClass } from "./ui";
 
 /**
@@ -30,129 +21,12 @@ import { Field, inputClass } from "./ui";
  * so problems show while editing; the server checks again on save.
  */
 
-const TARGET_LABELS: Record<ElementTarget, string> = {
-  buttons: "Buttons",
-  links: "Links",
-  headings: "Headings",
-  header: "Header and navigation",
-  footer: "Footer",
-  background: "Page background",
-};
-
-type StyleKey = keyof ElementStyle;
-const FIELDS: Record<ElementTarget, { style: StyleKey[]; decoration: boolean }> = {
-  buttons: {
-    style: ["background", "color", "borderColor", "hoverBackground", "hoverColor", "borderRadius", "borderWidth", "borderStyle", "shadow"],
-    decoration: true,
-  },
-  links: { style: ["color", "hoverColor"], decoration: false },
-  headings: { style: ["color"], decoration: false },
-  header: { style: ["background", "color", "borderColor", "borderWidth", "borderStyle", "shadow"], decoration: true },
-  footer: { style: ["background", "color", "borderColor", "borderWidth", "borderStyle", "shadow"], decoration: true },
-  background: { style: ["background"], decoration: true },
-};
-
-const STYLE_LABELS: Record<StyleKey, string> = {
-  background: "Background",
-  color: "Text",
-  borderColor: "Border colour",
-  hoverBackground: "Hover background",
-  hoverColor: "Hover text",
-  borderRadius: "Corner radius (px)",
-  borderWidth: "Border width (px)",
-  borderStyle: "Border style",
-  shadow: "Shadow",
-};
-
-const COLOR_KEYS = new Set<StyleKey>(["background", "color", "borderColor", "hoverBackground", "hoverColor"]);
-
-
-function defaultRule(target: ElementTarget, accent: string): ElementRule {
-  switch (target) {
-    case "buttons":
-      return { target, style: { background: accent, color: "#ffffff" } };
-    case "links":
-    case "headings":
-      return { target, style: { color: accent } };
-    case "header":
-    case "footer":
-      return { target, style: { background: accent, color: "#ffffff" } };
-    case "background":
-      return { target, style: { background: "#f8fafc" } };
-  }
-}
-
 function useMounted() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   return mounted;
 }
 
-
-function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: ElementRule) => void }) {
-  const { style: keys, decoration } = FIELDS[rule.target];
-  const set = (key: StyleKey, value: unknown) => {
-    const style = { ...rule.style } as Record<string, unknown>;
-    if (value === undefined || value === "") delete style[key];
-    else style[key] = value;
-    onChange({ ...rule, style: style as ElementStyle });
-  };
-  return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {keys.map((key) => {
-        if (COLOR_KEYS.has(key)) {
-          return <ColorInput key={key} optional label={STYLE_LABELS[key]} value={rule.style[key] as string | undefined} onChange={(v) => set(key, v)} />;
-        }
-        if (key === "borderRadius" || key === "borderWidth") {
-          const max = key === "borderRadius" ? LIMITS.borderRadius : LIMITS.borderWidth;
-          return (
-            <Field key={key} label={STYLE_LABELS[key]}>
-              <input
-                type="number"
-                min={0}
-                max={max}
-                step={1}
-                className={inputClass}
-                value={rule.style[key] ?? ""}
-                placeholder="site default"
-                onChange={(e) => set(key, e.target.value === "" ? undefined : Number(e.target.value))}
-              />
-            </Field>
-          );
-        }
-        const options = key === "borderStyle" ? BORDER_STYLES : SHADOWS;
-        return (
-          <Field key={key} label={STYLE_LABELS[key]}>
-            <select className={inputClass} value={(rule.style[key] as string | undefined) ?? ""} onChange={(e) => set(key, e.target.value || undefined)}>
-              <option value="">site default</option>
-              {options.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          </Field>
-        );
-      })}
-      {decoration && (
-        <Field label="Decoration">
-          <select
-            className={inputClass}
-            value={rule.decoration ?? ""}
-            onChange={(e) => onChange({ ...rule, decoration: (e.target.value || undefined) as ElementRule["decoration"] })}
-          >
-            <option value="">none</option>
-            {DECORATIONS.map((d) => (
-              <option key={d} value={d}>
-                {d.replace("-", " ")}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-    </div>
-  );
-}
 
 /** Fields where Ctrl/Cmd+Z should undo typing, not the last theme change. */
 const TYPING = /^(?:text|search|url|email|number|tel|datetime-local)$/;
@@ -203,18 +77,11 @@ export function ThemeEditor({
     setHistory((h) => (key === "y" || e.shiftKey ? redo(h) : undo(h)));
   };
 
-  const rules = doc.elements ?? [];
-  const ruleFor = (t: ElementTarget) => rules.find((r) => r.target === t);
-  const setRule = (t: ElementTarget, r: ElementRule | undefined) => {
-    const others = rules.filter((x) => x.target !== t);
-    const next = r ? [...others, r].sort((a, b) => ELEMENT_TARGETS.indexOf(a.target) - ELEMENT_TARGETS.indexOf(b.target)) : others;
-    update({ elements: next.length ? next : undefined });
-  };
-
   return (
     <PaletteContext.Provider value={palette}>
     <div className="a-editor" onKeyDown={onKeyDown}>
       <input type="hidden" name={name} value={JSON.stringify(doc)} />
+      <FontFaces base={artBase} />
 
       <EditorToolbar
         canUndo={history.past.length > 0}
@@ -234,6 +101,7 @@ export function ThemeEditor({
 
       <BannerSection doc={doc} update={update} accent={accent} initialIcon={initialIcon} aside={resetAside("banner", "banner")} />
       <CountdownSection doc={doc} update={update} mounted={mounted} aside={resetAside("countdown", "countdown")} />
+      <PopupSection doc={doc} update={update} accent={accent} initialIcon={initialIcon ?? initial.popup?.icon} aside={resetAside("popup", "popup")} />
       <EffectSection doc={doc} update={update} aside={resetAside("effect", "effect")} />
 
       <Section title="Ornaments" aside={resetAside("ornaments", "ornaments")}>
@@ -241,18 +109,7 @@ export function ThemeEditor({
       </Section>
 
       <Section title="Site elements" aside={resetAside("elements", "site elements")}>
-        <p className="text-xs text-slate-500">
-          Restyles the site&apos;s own elements while the campaign runs. Sites vary, so check the preview before publishing.
-        </p>
-        {ELEMENT_TARGETS.map((target) => {
-          const rule = ruleFor(target);
-          return (
-            <div key={target} className="a-target">
-              <Toggle label={TARGET_LABELS[target]} checked={!!rule} onChange={(on) => setRule(target, on ? defaultRule(target, accent) : undefined)} />
-              {rule && <RuleEditor rule={rule} onChange={(r) => setRule(target, r)} />}
-            </div>
-          );
-        })}
+        <ElementsEditor rules={doc.elements ?? []} accent={accent} onChange={(r) => update({ elements: r.length ? r : undefined })} />
       </Section>
 
       {!check.ok && (

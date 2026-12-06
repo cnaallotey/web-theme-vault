@@ -3,7 +3,7 @@ import { fetchConfig, type LoadedConfig } from "./fetch-config";
 import { isExcludedPath } from "./paths";
 import { sendPing } from "./ping";
 import { renderCampaign } from "./render";
-import { claimPing, clearPreviewToken, isDismissed, readPreviewToken, setDismissed } from "./storage";
+import { claimPing, clearPreviewToken, isDismissed, isPopupSeen, readPreviewToken, setDismissed, setPopupSeen } from "./storage";
 
 const FLAG = "__themePlatformLoaded";
 const TIMEOUT_MS = 8000;
@@ -114,6 +114,10 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
             preview: previewToken !== null,
             dismissed: isDismissed(w, campaign.id),
             onDismiss: () => setDismissed(w, campaign.id),
+            popupSeen: isPopupSeen(w, campaign.id, campaign.theme.popup?.frequency),
+            onPopupShown: () => {
+              if (!previewToken) setPopupSeen(w, campaign.id, campaign.theme.popup?.frequency);
+            },
           }),
         };
       } catch {

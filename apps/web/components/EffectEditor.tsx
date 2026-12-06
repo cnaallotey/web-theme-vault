@@ -2,12 +2,32 @@
 
 import { LIMITS, PARTICLE_KINDS, type ParticleKind, type Particles, type ThemeDocument } from "@theme/shared";
 import type { ReactNode } from "react";
-import { Choice, ColorInput, Section, TextButton, withField } from "./controls";
+import { Choice, ColorInput, Section, TextButton, Toggle, withField } from "./controls";
 import { Field, inputClass } from "./ui";
 
-/** The effect section of the theme editor: snow, confetti or sparkles, and how they move. */
+/** The effect section of the theme editor: what falls (or rises), and how it moves. */
 
-const KIND_LABELS: Record<ParticleKind, string> = { snow: "Snow", confetti: "Confetti", sparkle: "Sparkles" };
+const KIND_LABELS: Record<ParticleKind, string> = {
+  snow: "Snow",
+  flakes: "Snowflakes",
+  confetti: "Confetti",
+  streamers: "Streamers",
+  sparkle: "Sparkles",
+  stars: "Stars",
+  hearts: "Hearts",
+  balloons: "Balloons",
+  bubbles: "Bubbles",
+  fireworks: "Fireworks",
+};
+
+/** Rising unless set: see the embed's particles. */
+const RISES = new Set<ParticleKind>(["balloons", "bubbles"]);
+
+const PHONE_OPTIONS = [
+  ["same", "The same"],
+  ["fewer", "Half as many"],
+  ["off", "None"],
+] as const;
 
 const AMOUNT_OPTIONS = [
   ["low", "A little"],
@@ -44,7 +64,9 @@ export function EffectSection({ doc, update, aside }: { doc: ThemeDocument; upda
     const { color: _old, colors: _list, ...rest } = p!;
     update({ particles: list.length ? { ...rest, colors: list } : rest });
   };
-  const moves = p && p.kind !== "sparkle";
+  // Sparkles stay put and fireworks burst in place: neither has a direction or wind.
+  const moves = p && p.kind !== "sparkle" && p.kind !== "fireworks";
+  const rises = p ? RISES.has(p.kind) : false;
   const [lo, hi] = LIMITS.particleOpacity;
 
   return (
@@ -60,7 +82,7 @@ export function EffectSection({ doc, update, aside }: { doc: ThemeDocument; upda
             }}
           >
             <option value="">None</option>
-            {PARTICLE_KINDS.map((k) => (
+            {[...PARTICLE_KINDS].sort((a, b) => KIND_LABELS[a].localeCompare(KIND_LABELS[b])).map((k) => (
               <option key={k} value={k}>
                 {KIND_LABELS[k]}
               </option>
@@ -95,8 +117,34 @@ export function EffectSection({ doc, update, aside }: { doc: ThemeDocument; upda
                 <Field label="Wind">
                   <Choice label="Wind" value={p.wind ?? "none"} options={WIND_OPTIONS} onChange={(v) => set("wind", v === "none" ? undefined : v)} />
                 </Field>
+                <Field label="Direction">
+                  <Choice
+                    label="Direction"
+                    value={p.direction ?? (rises ? "up" : "down")}
+                    options={[
+                      ["down", "Falling"],
+                      ["up", "Rising"],
+                    ]}
+                    onChange={(v) => set("direction", v === (rises ? "up" : "down") ? undefined : v)}
+                  />
+                </Field>
               </>
             )}
+            <Field label="On phones" hint="Narrower than 640px.">
+              <Choice label="On phones" value={p.phones ?? "same"} options={PHONE_OPTIONS} onChange={(v) => set("phones", v === "same" ? undefined : v)} />
+            </Field>
+            <Field label="Stop after (seconds)" hint="Empty keeps it going.">
+              <input
+                type="number"
+                min={1}
+                max={LIMITS.particleStop}
+                step={1}
+                className={inputClass}
+                placeholder="never"
+                value={p.stopAfter ?? ""}
+                onChange={(e) => set("stopAfter", e.target.value === "" ? undefined : Number(e.target.value))}
+              />
+            </Field>
             <Field label={`Opacity: ${p.opacity ?? hi}%`}>
               <input
                 type="range"
@@ -114,6 +162,9 @@ export function EffectSection({ doc, update, aside }: { doc: ThemeDocument; upda
           </>
         )}
       </div>
+      {p && (
+        <Toggle label="Drift away from the visitor's pointer" checked={!!p.pointer} onChange={(on) => set("pointer", on || undefined)} />
+      )}
       {p && (
         <div className="space-y-2">
           <p className="text-sm font-medium text-slate-700">Colours</p>

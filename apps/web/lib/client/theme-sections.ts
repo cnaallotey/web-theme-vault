@@ -9,6 +9,7 @@ export const SECTIONS = {
   accent: ["accent"],
   banner: ["banner"],
   countdown: ["countdown"],
+  popup: ["popup"],
   effect: ["particles"],
   ornaments: ["ornaments"],
   elements: ["elements"],

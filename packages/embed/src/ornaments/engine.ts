@@ -23,12 +23,25 @@ const CSS =
   ".L.F{position:fixed}" +
   ".o{position:absolute;pointer-events:none}" +
   ".i,.l{position:absolute;inset:0}" +
-  ".sway{animation:tp-sway 3s ease-in-out infinite}" +
-  ".bounce{animation:tp-bounce 1.4s ease-in-out infinite}" +
-  ".twinkle{animation:tp-twinkle 1.6s ease-in-out infinite}" +
+  ".sh{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}" +
+  ".fl>.l{transform:scaleX(-1)}" +
+  // --s scales every motion's duration: 1.6 slow, 0.6 fast.
+  ".sway{animation:tp-sway calc(3s*var(--s,1)) ease-in-out infinite}" +
+  ".bounce{animation:tp-bounce calc(1.4s*var(--s,1)) ease-in-out infinite}" +
+  ".twinkle{animation:tp-twinkle calc(1.6s*var(--s,1)) ease-in-out infinite}" +
+  ".spin{animation:tp-spin calc(6s*var(--s,1)) linear infinite}" +
+  ".pulse{animation:tp-pulse calc(1.6s*var(--s,1)) ease-in-out infinite}" +
+  ".wiggle{animation:tp-wiggle calc(2.4s*var(--s,1)) ease-in-out infinite}" +
+  ".float{animation:tp-float calc(3.2s*var(--s,1)) ease-in-out infinite}" +
   "@keyframes tp-sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}" +
   "@keyframes tp-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}" +
-  "@keyframes tp-twinkle{0%,100%{opacity:1}50%{opacity:.35}}";
+  "@keyframes tp-twinkle{0%,100%{opacity:1}50%{opacity:.35}}" +
+  "@keyframes tp-spin{to{transform:rotate(360deg)}}" +
+  "@keyframes tp-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}" +
+  "@keyframes tp-wiggle{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-9deg)}80%{transform:rotate(8deg)}90%{transform:rotate(-4deg)}}" +
+  "@keyframes tp-float{0%,100%{transform:translate(0,0)}33%{transform:translate(2px,-5px)}66%{transform:translate(-2px,-2px)}}";
+
+const SPEED = { slow: "1.6", fast: ".6" } as const;
 
 type Mode = "static" | "fixed" | "sticky";
 
@@ -88,7 +101,10 @@ export function mount(o: MountOptions): () => void {
       outer.className = "o";
       const inner = doc.createElement("div");
       const motion = o.reduceMotion ? undefined : orn.motion;
-      inner.className = motion === "sway" || motion === "bounce" ? `i ${motion}` : "i";
+      // Every motion but twinkle moves the whole picture; twinkle blinks its layers.
+      inner.className = ["i", motion !== "twinkle" && motion, orn.flip && "fl", orn.shadow && "sh"].filter(Boolean).join(" ");
+      if (motion && orn.speed && orn.speed !== "medium") inner.style.setProperty("--s", SPEED[orn.speed]);
+      if (orn.opacity) outer.style.opacity = String(orn.opacity / 100);
       art.layers.forEach((l, i) => {
         const d = doc.createElement("div");
         d.className = "l";
@@ -192,6 +208,7 @@ export function mount(o: MountOptions): () => void {
           const cs = win.getComputedStyle(item.el);
           const show =
             !(orn.hideOnMobile && mobile) &&
+            !(orn.hideOnDesktop && !mobile) &&
             r.width > 0 &&
             r.height > 0 &&
             cs.visibility !== "hidden" &&

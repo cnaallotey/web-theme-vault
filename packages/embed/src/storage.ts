@@ -1,3 +1,5 @@
+import type { PopupFrequency } from "@theme/shared";
+
 /**
  * Remembers that a visitor closed a campaign's banner. localStorage, not a
  * cookie: it never leaves the browser and holds only the campaign ID.
@@ -77,5 +79,30 @@ export function clearPreviewToken(w: Window): void {
     w.sessionStorage.removeItem(PREVIEW_KEY);
   } catch {
     // Nothing stored.
+  }
+}
+
+const popupKey = (campaignId: string) => `tpv1:popup:${campaignId}`;
+const popupStore = (w: Window, frequency: PopupFrequency | undefined): Storage | null =>
+  frequency === "always" ? null : frequency === "session" ? w.sessionStorage : w.localStorage;
+
+/**
+ * Whether this visitor already saw a campaign's popup: ever ("once", the
+ * default, in localStorage) or this visit ("session", in sessionStorage).
+ * Holds only the campaign ID. Blocked storage counts as not seen.
+ */
+export function isPopupSeen(w: Window, campaignId: string, frequency: PopupFrequency | undefined): boolean {
+  try {
+    return popupStore(w, frequency)?.getItem(popupKey(campaignId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setPopupSeen(w: Window, campaignId: string, frequency: PopupFrequency | undefined): void {
+  try {
+    popupStore(w, frequency)?.setItem(popupKey(campaignId), "1");
+  } catch {
+    // Not remembered; it may show again.
   }
 }

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ANCHORS,
+  ART_SHAPES,
+  artLayerCount,
+  isEdgeArt,
   ORNAMENT_ART,
   ORNAMENT_ART_IDS,
   ORNAMENT_TARGETS,
@@ -69,7 +72,7 @@ describe("ornament validation", () => {
     expect(errors([{ ...base, target: "body" }]).join()).toContain(".target");
     expect(errors([{ ...base, target: "#checkout" }]).join()).toContain(".target");
     expect(errors([{ ...base, anchor: "middle" }]).join()).toContain(".anchor");
-    expect(errors([{ ...base, motion: "spin" }]).join()).toContain(".motion");
+    expect(errors([{ ...base, motion: "explode" }]).join()).toContain(".motion");
     expect(errors([{ ...base, match: "last" }]).join()).toContain(".match");
     expect(errors([{ ...base, hideOnMobile: "yes" }]).join()).toContain(".hideOnMobile");
   });
@@ -89,9 +92,9 @@ describe("ornament validation", () => {
   });
 
   it("allows one hex colour per art layer at most", () => {
-    const base = defaultOrnament("santa-hat"); // two layers
-    expect(errors([{ ...base, colors: ["#fff", "#000000"] }])).toEqual([]);
-    expect(errors([{ ...base, colors: ["#fff", "#000", "#111"] }]).join()).toContain("up to 2 hex colours");
+    const base = defaultOrnament("santa-hat"); // four layers
+    expect(errors([{ ...base, colors: ["#fff", "#000000", "#111", "#222"] }])).toEqual([]);
+    expect(errors([{ ...base, colors: ["#fff", "#000", "#111", "#222", "#333"] }]).join()).toContain("up to 4 hex colours");
     expect(errors([{ ...base, colors: ["red"] }]).join()).toContain(".colors");
     expect(errors([{ ...base, colors: ["#fff;background:url(x)"] }]).join()).toContain(".colors");
     expect(errors([{ ...base, colors: "#fff" }]).join()).toContain(".colors");
@@ -106,5 +109,15 @@ describe("ornament validation", () => {
   it("leaves ornaments out of the theme when the list is empty", () => {
     const r = checkTheme({ ornaments: [] });
     expect(r.ok && r.value).toEqual({});
+  });
+});
+
+describe("ART_SHAPES", () => {
+  it("matches the full art table: same pictures, layer counts and edge art", () => {
+    expect(Object.keys(ART_SHAPES)).toEqual(Object.keys(ORNAMENT_ART));
+    for (const id of ORNAMENT_ART_IDS) {
+      expect(artLayerCount(id), id).toBe(ORNAMENT_ART[id].layers.length);
+      expect(isEdgeArt(id), id).toBe(!!ORNAMENT_ART[id].edge);
+    }
   });
 });
