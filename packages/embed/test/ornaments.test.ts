@@ -142,6 +142,23 @@ describe("findTargets", () => {
     expect(findTargets(document, "footer", window).map((e) => e.id)).toEqual(["foot"]);
   });
 
+  it("finds a custom target by ID or class, once each", () => {
+    document.body.innerHTML = `
+      <div id="hero-logo" data-rect="0,0,80,40"></div>
+      <a class="add-to-cart primary" data-rect="0,0,90,30"><span class="add-to-cart">Inner</span></a>
+      <a class="add-to-cart" data-rect="0,40,90,30"></a>`;
+    expect(findTargets(document, "custom", window, "#hero-logo").map((e) => e.id)).toEqual(["hero-logo"]);
+    // A matching element nested inside another gets no second ornament.
+    expect(findTargets(document, "custom", window, ".add-to-cart")).toHaveLength(2);
+    expect(findTargets(document, "custom", window, ".add-to-cart.primary")).toHaveLength(1);
+    expect(findTargets(document, "custom", window, "#missing")).toEqual([]);
+  });
+
+  it("finds nothing for a custom selector that got past validation", () => {
+    document.body.innerHTML = `<button onclick="x" data-rect="0,0,10,10">Hi</button>`;
+    for (const sel of ["[onclick]", "button", "#a,button", ")(", undefined]) expect(findTargets(document, "custom", window, sel)).toEqual([]);
+  });
+
   it("takes the first visible h1 as the main heading, else an h2", () => {
     document.body.innerHTML = `<h2 id="sub" data-rect="0,0,200,30"></h2><h1 id="hidden"></h1><h1 id="main" data-rect="0,50,200,40"></h1>`;
     expect(findTargets(document, "main-heading", window).map((e) => e.id)).toEqual(["main"]);
@@ -179,6 +196,15 @@ describe("ornament engine", () => {
     expect(layers[0]!.style.background).toMatch(/#000000|rgb\(0, 0, 0\)/);
     expect(layers[1]!.style.getPropertyValue("mask-image")).toContain("https://cdn.example.com/art/snow-pile/2.svg");
     expect(o.root.querySelector(".L")!.getAttribute("aria-hidden")).toBe("true");
+    stop();
+  });
+
+  it("draws on an element the owner names by class", () => {
+    document.body.innerHTML = `<button data-rect="0,0,50,20">Other</button><div class="promo-box" data-rect="300,100,200,80">Promo</div>`;
+    const o = opts([{ ...defaultOrnament("star"), target: "custom", selector: ".promo-box", anchor: "top-right" }]);
+    const stop = mount(o);
+    expect(shown(o.root)).toHaveLength(1);
+    expect(parseFloat(shown(o.root)[0]!.style.left)).toBeGreaterThan(300);
     stop();
   });
 

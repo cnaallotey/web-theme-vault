@@ -34,6 +34,7 @@ import {
   ORNAMENT_LIMITS,
   ORNAMENT_TARGETS,
   SIZE_UNITS,
+  isCustomSelector,
   type Ornament,
   type OrnamentArt,
 } from "./ornaments";
@@ -257,6 +258,9 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
     const art: OrnamentArt = ORNAMENT_ART[o.art];
     const before = e.list.length;
     if (!oneOf(ORNAMENT_TARGETS, o.target)) e.add(`${p}.target`, `must be one of ${ORNAMENT_TARGETS.join(", ")}`);
+    else if (o.target === "custom" && !isCustomSelector(o.selector)) {
+      e.add(`${p}.selector`, `must be one ID like #hero-logo or classes like .add-to-cart, using letters, digits, - and _ (up to ${L.selector} characters)`);
+    }
     if (!oneOf(ANCHORS, o.anchor)) e.add(`${p}.anchor`, `must be one of ${ANCHORS.join(", ")}`);
     else if (art.edge && o.anchor !== "top" && o.anchor !== "bottom") e.add(`${p}.anchor`, `${art.name} runs along an edge: use top or bottom`);
     const unit = o.unit ?? "px";
@@ -277,6 +281,7 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
     if (o.hideOnMobile !== undefined && typeof o.hideOnMobile !== "boolean") e.add(`${p}.hideOnMobile`, "must be true or false");
     if (e.list.length > before) return;
     const orn: Ornament = { art: o.art, target: o.target as Ornament["target"], anchor: o.anchor as Ornament["anchor"], size: o.size as number };
+    if (orn.target === "custom") orn.selector = o.selector as string;
     if (unit === "%") orn.unit = "%";
     if (o.offsetX) orn.offsetX = o.offsetX as number;
     if (o.offsetY) orn.offsetY = o.offsetY as number;

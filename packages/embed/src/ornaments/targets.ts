@@ -1,4 +1,4 @@
-import type { OrnamentTarget } from "@theme/shared";
+import { isCustomSelector, type OrnamentTarget } from "@theme/shared";
 import { SELECTORS } from "../styles";
 
 /**
@@ -71,9 +71,19 @@ function primaryButton(doc: Document, win: Window): Element[] {
   return best ? [best] : [];
 }
 
-/** Candidate elements in page order. Visibility is checked later, on every layout. */
-export function findTargets(doc: Document, target: OrnamentTarget, win: Window): Element[] {
+/**
+ * Candidate elements in page order. Visibility is checked later, on every layout.
+ * `selector` is the owner's ID or class for the "custom" target, checked again here.
+ */
+export function findTargets(doc: Document, target: OrnamentTarget, win: Window, selector?: string): Element[] {
   switch (target) {
+    case "custom":
+      if (!isCustomSelector(selector)) return [];
+      try {
+        return outermost(all(doc, selector));
+      } catch {
+        return []; // Never expected after the check above; a bad selector must not stop the page.
+      }
     case "buttons":
       return all(doc, BUTTONS);
     case "primary-button":
