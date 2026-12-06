@@ -1,17 +1,27 @@
 import {
+  BANNER_ALIGNS,
   BANNER_POSITIONS,
   BORDER_STYLES,
+  COUNTDOWN_ENDS,
+  COUNTDOWN_STYLES,
+  COUNTDOWN_UNITS,
   CONFIG_VERSION,
   DECORATIONS,
   DENSITIES,
   ELEMENT_TARGETS,
   LIMITS,
+  PARTICLE_AREAS,
   PARTICLE_KINDS,
   SHADOWS,
+  SIZES,
+  SPEEDS,
+  WINDS,
   type Banner,
   type Campaign,
+  type Countdown,
   type ElementRule,
   type ElementStyle,
+  type Particles,
   type SiteConfig,
   type ThemeDocument,
 } from "./schema";
@@ -95,6 +105,23 @@ class Errors {
   }
 }
 
+/**
+ * Copies optional fields that pass their check from `x` to `out`, and reports
+ * the ones that do not. Each entry is [key, check, message].
+ */
+function optional(x: Record<string, unknown>, out: object, path: string, e: Errors, fields: [string, (v: unknown) => boolean, string][]): void {
+  for (const [key, ok, message] of fields) {
+    const v = x[key];
+    if (v === undefined) continue;
+    if (ok(v)) (out as Record<string, unknown>)[key] = Array.isArray(v) ? [...v] : v;
+    else e.add(`${path}.${key}`, message);
+  }
+}
+
+const listOf = (max: number, item: (v: unknown) => boolean) => (v: unknown) => Array.isArray(v) && v.length > 0 && v.length <= max && v.every(item);
+const isBool = (v: unknown) => typeof v === "boolean";
+const enumMsg = (list: readonly string[]) => `must be one of ${list.join(", ")}`;
+
 function validateStyle(x: unknown, path: string, e: Errors): ElementStyle {
   const out: ElementStyle = {};
   if (!isObject(x)) {
@@ -172,11 +199,48 @@ function validateBanner(x: unknown, path: string, e: Errors): Banner | undefined
     else if (!isText(link.label, LIMITS.linkLabel)) e.add(`${path}.link.label`, `must be 1 to ${LIMITS.linkLabel} characters`);
     else banner.link = { url, label: link.label as string };
   }
-  if (x.icon !== undefined) {
-    if (isAssetKey(x.icon)) banner.icon = x.icon;
-    else e.add(`${path}.icon`, "must be an artwork key like placeholder/christmas/star.svg");
-  }
+  optional(x, banner, path, e, [
+    ["icon", isAssetKey, "must be an artwork key like placeholder/christmas/star.svg"],
+    ["messages", listOf(LIMITS.bannerMessages, (m) => isText(m, LIMITS.bannerText)), `must be 1 to ${LIMITS.bannerMessages} lines of plain text, each up to ${LIMITS.bannerText} characters`],
+    ["size", (v) => oneOf(SIZES, v), enumMsg(SIZES)],
+    ["align", (v) => oneOf(BANNER_ALIGNS, v), enumMsg(BANNER_ALIGNS)],
+    ["background2", isColor, "must be a hex colour"],
+    ["borderColor", isColor, "must be a hex colour"],
+    ["scrolls", isBool, "must be true or false"],
+  ]);
+  if (banner.scrolls && banner.position !== "top") e.add(`${path}.scrolls`, "only a top banner can scroll away");
   return banner;
+}
+
+function validateCountdown(c: unknown, path: string, e: Errors): Countdown | undefined {
+  if (!isObject(c) || parseUtc(c.target) === null) return void e.add(`${path}.target`, "must be a UTC date like 2026-12-25T00:00:00Z");
+  if (!isText(c.label, LIMITS.countdownLabel)) return void e.add(`${path}.label`, `must be 1 to ${LIMITS.countdownLabel} characters`);
+  const out: Countdown = { target: c.target as string, label: c.label as string };
+  optional(c, out, path, e, [
+    ["style", (v) => oneOf(COUNTDOWN_STYLES, v), enumMsg(COUNTDOWN_STYLES)],
+    ["units", (v) => oneOf(COUNTDOWN_UNITS, v), enumMsg(COUNTDOWN_UNITS)],
+    ["end", (v) => oneOf(COUNTDOWN_ENDS, v), enumMsg(COUNTDOWN_ENDS)],
+    ["endText", (v) => isText(v, LIMITS.countdownLabel), `must be 1 to ${LIMITS.countdownLabel} characters of plain text`],
+  ]);
+  if (out.end === "text" && c.endText === undefined) e.add(`${path}.endText`, "is needed to show text at zero");
+  return out;
+}
+
+function validateParticles(p: unknown, path: string, e: Errors): Particles | undefined {
+  if (!isObject(p) || !oneOf(PARTICLE_KINDS, p.kind)) return void e.add(`${path}.kind`, enumMsg(PARTICLE_KINDS));
+  if (!oneOf(DENSITIES, p.density)) return void e.add(`${path}.density`, enumMsg(DENSITIES));
+  const out: Particles = { kind: p.kind, density: p.density };
+  const [lo, hi] = LIMITS.particleOpacity;
+  optional(p, out, path, e, [
+    ["color", isColor, "must be a hex colour"],
+    ["colors", listOf(LIMITS.particleColors, isColor), `must be 1 to ${LIMITS.particleColors} hex colours`],
+    ["size", (v) => oneOf(SIZES, v), enumMsg(SIZES)],
+    ["speed", (v) => oneOf(SPEEDS, v), enumMsg(SPEEDS)],
+    ["wind", (v) => oneOf(WINDS, v), enumMsg(WINDS)],
+    ["opacity", (v) => intIn(v, lo, hi), `must be a whole number from ${lo} to ${hi}`],
+    ["area", (v) => oneOf(PARTICLE_AREAS, v), enumMsg(PARTICLE_AREAS)],
+  ]);
+  return out;
 }
 
 function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
@@ -241,18 +305,14 @@ export function validateTheme(x: unknown, path = "theme", e = new Errors()): The
     if (banner) out.banner = banner;
   }
   if (x.countdown !== undefined) {
-    const c = x.countdown;
-    if (!isObject(c) || parseUtc(c.target) === null) e.add(`${path}.countdown.target`, "must be a UTC date like 2026-12-25T00:00:00Z");
-    else if (!isText(c.label, LIMITS.countdownLabel)) e.add(`${path}.countdown.label`, `must be 1 to ${LIMITS.countdownLabel} characters`);
-    else if (x.banner === undefined) e.add(`${path}.countdown`, "needs a banner to show in");
-    else out.countdown = { target: c.target as string, label: c.label as string };
+    const countdown = validateCountdown(x.countdown, `${path}.countdown`, e);
+    if (countdown && x.banner === undefined) e.add(`${path}.countdown`, "needs a banner to show in");
+    else if (countdown) out.countdown = countdown;
   }
   if (x.particles !== undefined) {
-    const p = x.particles;
-    if (!isObject(p) || !oneOf(PARTICLE_KINDS, p.kind)) e.add(`${path}.particles.kind`, `must be one of ${PARTICLE_KINDS.join(", ")}`);
-    else if (!oneOf(DENSITIES, p.density)) e.add(`${path}.particles.density`, `must be one of ${DENSITIES.join(", ")}`);
-    else if (p.color !== undefined && !isColor(p.color)) e.add(`${path}.particles.color`, "must be a hex colour");
-    else out.particles = { kind: p.kind, density: p.density, ...(p.color ? { color: p.color as string } : {}) };
+    const particles = validateParticles(x.particles, `${path}.particles`, e);
+    if (particles?.area === "banner" && x.banner === undefined) e.add(`${path}.particles.area`, "banner needs a banner to fall in");
+    else if (particles) out.particles = particles;
   }
   if (x.elements !== undefined) out.elements = validateRules(x.elements, `${path}.elements`, e);
   if (x.ornaments !== undefined) {

@@ -1,0 +1,513 @@
+/*
+ * Landing page. A pale winter morning: frost-white page, near-black ink, pine
+ * as the one accent, frosted glass for every surface. The colour and drama
+ * live in the 3D scenes; the page around them stays quiet.
+ */
+
+.l-page {
+  --frost: #eef1f2;
+  --paper: #f8f9f9;
+  --ink: #0e1417;
+  --ink-2: #283136;
+  --slate: #5b646a;
+  --mute: #858d93;
+  --line: rgba(14, 20, 23, 0.08);
+  --line-2: rgba(14, 20, 23, 0.14);
+  --pine: #2c5a45;
+  --pine-2: #3f7a5e;
+  --berry: #a3262f;
+  --gold: #c9a25a;
+  --night: #0c1215;
+  --glass: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.56));
+  --glass-edge: rgba(255, 255, 255, 0.95);
+  --lift: 0 1px 1px rgba(14, 20, 23, 0.03), 0 2px 4px rgba(14, 20, 23, 0.03), 0 12px 24px -8px rgba(14, 20, 23, 0.08), 0 32px 64px -24px rgba(14, 20, 23, 0.12);
+  --display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --body: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  background: var(--frost);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+.l-page ::selection {
+  background: rgba(44, 90, 69, 0.22);
+}
+.l-page :focus-visible {
+  outline: 2px solid var(--pine);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.l-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.l-skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 50;
+  background: var(--ink);
+  color: #fff;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+}
+.l-skip:focus {
+  top: 1rem;
+}
+
+/* Ornament art: coloured layers masked by SVGs. First, so placement rules below can override it. */
+.l-art {
+  position: relative;
+  display: block;
+}
+.l-art-layer {
+  position: absolute;
+  inset: 0;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+.l-art-edge .l-art-layer {
+  mask-size: auto 100%;
+  mask-repeat: repeat-x;
+  mask-position: left bottom;
+  -webkit-mask-size: auto 100%;
+  -webkit-mask-repeat: repeat-x;
+  -webkit-mask-position: left bottom;
+}
+
+/* Type: Bricolage at display sizes picks its tight optical cut by itself. */
+.l-h1,
+.l-h2,
+.l-h3,
+.l-wordmark,
+.l-fact-n,
+.l-giant-word {
+  font-family: var(--display);
+  font-optical-sizing: auto;
+}
+.l-h1 {
+  font-size: clamp(2.75rem, 6.6vw, 5.9rem);
+  font-weight: 420;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  margin: 0 auto;
+  max-width: 12.5ch;
+  text-wrap: balance;
+}
+.l-h2 {
+  font-size: clamp(2rem, 4.1vw, 3.5rem);
+  font-weight: 420;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  margin: 0;
+  max-width: 17ch;
+  text-wrap: balance;
+}
+.l-h3 {
+  font-size: 1.125rem;
+  font-weight: 560;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.35rem;
+}
+.l-page p {
+  margin: 0;
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+.l-lede,
+.l-sub {
+  color: var(--slate);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+.l-lede {
+  margin: 1.5rem auto 0 !important;
+  max-width: 50ch !important;
+  font-size: 1.125rem;
+}
+
+/* Hero entrance: hidden until anime.js runs; shown anyway after 2.5s if it never does. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-headline],
+  [data-hero-after] {
+    opacity: 0;
+    animation: l-failsafe 0s 2.5s forwards;
+  }
+}
+@keyframes l-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+/* The arrow mark used on buttons that move you on. */
+.l-arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  flex: none;
+  transition: transform 0.35s var(--ease);
+}
+.l-arrow-dark {
+  background: var(--ink);
+  color: #fff;
+}
+.l-arrow-light {
+  background: #fff;
+  color: var(--ink);
+}
+a:hover > .l-arrow,
+button:hover > .l-arrow {
+  transform: translateX(2px);
+}
+
+/* Nav: a dark pill floating over the page. */
+.l-nav-wrap {
+  position: sticky;
+  top: 14px;
+  z-index: 40;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  padding: 0 14px;
+}
+.l-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.75rem;
+  width: min(100%, 1040px);
+  height: 58px;
+  padding: 0 8px 0 20px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(26, 33, 37, 0.92), rgba(12, 18, 21, 0.94));
+  color: #fff;
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.04), 0 10px 30px -10px rgba(12, 18, 21, 0.45);
+}
+.l-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.l-flake {
+  color: #b8d3e6;
+}
+.l-nav-links {
+  display: flex;
+  gap: 1.6rem;
+  margin: 0 auto;
+  font-size: 0.875rem;
+}
+.l-nav-links a,
+.l-nav-signin {
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.l-nav-links a:hover,
+.l-nav-signin:hover {
+  color: #fff;
+}
+.l-nav-end {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: 0.875rem;
+}
+.l-nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 42px;
+  padding: 0 6px 0 16px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #ffffff, #e9eeef);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: inset 0 -1px 0 rgba(14, 20, 23, 0.08), 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.l-nav-cta .l-arrow {
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 9px;
+}
+@media (max-width: 900px) {
+  .l-nav-links {
+    display: none;
+  }
+  .l-nav-end {
+    margin-left: auto;
+  }
+}
+@media (max-width: 480px) {
+  .l-nav {
+    padding-left: 14px;
+    gap: 0.75rem;
+  }
+  .l-nav-signin {
+    display: none;
+  }
+}
+
+/* Hero: centred copy over a moving sky; the shop below, framed by the 3D scene. */
+.l-hero {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(8.5rem, 15vw, 11rem) 1.25rem 0;
+  text-align: center;
+}
+.l-hero-sky,
+.l-hero-gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+/* The 3D scene only covers the band around the shop, not the whole hero:
+   far fewer pixels to draw, and the headline stays crisp DOM over the sky. */
+.l-hero-band {
+  position: relative;
+  margin-inline: -1.25rem;
+  padding: 0 1.25rem clamp(4rem, 8vw, 6.5rem);
+}
+.l-hero-band > .l-hero-gl {
+  inset: -9rem 0 0;
+  height: calc(100% + 9rem);
+}
+.l-hero-sky {
+  z-index: -2;
+  opacity: 0;
+  transition: opacity 1.6s var(--ease);
+  mask-image: linear-gradient(180deg, #000 55%, transparent 92%);
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent 92%);
+}
+.l-hero-gl {
+  z-index: 2;
+  /* Soft top and bottom: trees rise out of nothing, drifts sink into the frost. */
+  mask-image: linear-gradient(180deg, transparent, #000 7rem, #000 calc(100% - 5.5rem), transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 7rem, #000 calc(100% - 5.5rem), transparent);
+  opacity: 0;
+  transition: opacity 1.4s var(--ease) 0.2s;
+}
+.l-gl[data-ready] {
+  opacity: 1;
+}
+.l-hero-copy {
+  position: relative;
+  z-index: 1;
+}
+.l-hero-form {
+  display: flex;
+  justify-content: center;
+}
+.l-hero-stage {
+  position: relative;
+  z-index: 1;
+  max-width: 1080px;
+  margin: clamp(3.5rem, 7vw, 5.5rem) auto 0;
+  text-align: left;
+}
+.l-hero-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(5rem, 10vw, 8rem);
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(238, 241, 242, 0), rgba(238, 241, 242, 0.85) 62%, var(--frost));
+}
+
+/* Waitlist form: one frosted pill holding the field and the button. */
+.l-form {
+  width: min(100%, 31rem);
+  margin-top: 2.1rem;
+}
+.l-form-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--lift);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  transition: box-shadow 0.25s;
+}
+.l-form-row:focus-within {
+  box-shadow: inset 0 0 0 1px var(--glass-edge), 0 0 0 4px rgba(44, 90, 69, 0.14), var(--lift);
+}
+.l-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 0.9rem;
+  font: inherit;
+  font-size: 0.975rem;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.l-input::placeholder {
+  color: var(--mute);
+}
+.l-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 46px;
+  padding: 0 6px 0 18px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #232c31, #0e1417);
+  color: #fff;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(14, 20, 23, 0.3), 0 6px 14px -6px rgba(14, 20, 23, 0.5);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s;
+}
+.l-cta:active {
+  transform: translateY(1px) scale(0.99);
+}
+.l-cta:disabled {
+  opacity: 0.75;
+  cursor: wait;
+}
+.l-cta .l-arrow {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 10px;
+}
+.l-cta-snow {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -9px;
+  height: 15px;
+}
+.l-roles {
+  border: 0;
+  padding: 0;
+  margin: 0.9rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.l-role input {
+  position: absolute;
+  opacity: 0;
+}
+.l-role span {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--slate);
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.l-role span:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.l-role input:checked + span {
+  color: #fff;
+  background: var(--pine);
+  box-shadow: inset 0 0 0 1px var(--pine);
+}
+.l-role input:focus-visible + span {
+  outline: 2px solid var(--pine);
+  outline-offset: 2px;
+}
+.l-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.l-form-note,
+.l-form-error {
+  margin: 0.8rem auto 0 !important;
+  font-size: 0.8125rem;
+  color: var(--mute);
+}
+.l-form-error {
+  color: #a3262f;
+  font-weight: 600;
+}
+.l-done {
+  position: relative;
+  width: min(100%, 31rem);
+  margin: 2.1rem auto 0;
+  padding: 1.2rem 1.4rem;
+  border-radius: 18px;
+  text-align: left;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--lift);
+}
+.l-done-title {
+  font-weight: 600;
+}
+.l-done-note {
+  color: var(--slate);
+  font-size: 0.9rem;
+}
+.l-done-flake {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pine-2);
+  opacity: 0;
+}
+
+@media (max-width: 520px) {
+  .l-form-row {
+    flex-direction: column;
+    align-items: stretch;
+    border-radius: 20px;
+  }
+  .l-cta {
+    justify-content: space-between;
+  }
+}

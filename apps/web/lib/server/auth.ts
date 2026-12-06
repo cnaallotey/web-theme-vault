@@ -34,8 +34,8 @@ export function normalizeAccountName(input: unknown): string | null {
   return isText(name, 80) ? name : null;
 }
 
-/** Fixed-window counter. Returns false once `limit` is passed inside the window. */
-async function allow(db: D1Database, key: string, limit: number, now: Date): Promise<boolean> {
+/** Fixed-window counter (one hour). Returns false once `limit` is passed inside the window. */
+export async function withinRateLimit(db: D1Database, key: string, limit: number, now: Date): Promise<boolean> {
   const at = now.toISOString();
   const windowOpenedAfter = new Date(now.getTime() - RATE_LIMITS.windowMs).toISOString();
   const row = await db
@@ -70,8 +70,8 @@ export async function requestSignInLink(env: Bindings, mailer: Mailer, req: Link
   const accountName = req.purpose === "signup" ? normalizeAccountName(req.accountName) : null;
   if (req.purpose === "signup" && !accountName) throw new AppError("invalid", "Enter your agency or shop name (up to 80 characters).");
 
-  const okEmail = await allow(env.DB, `link:email:${email}`, RATE_LIMITS.perEmail, now);
-  const okIp = await allow(env.DB, `link:ip:${req.ip}`, RATE_LIMITS.perIp, now);
+  const okEmail = await withinRateLimit(env.DB, `link:email:${email}`, RATE_LIMITS.perEmail, now);
+  const okIp = await withinRateLimit(env.DB, `link:ip:${req.ip}`, RATE_LIMITS.perIp, now);
   if (!okEmail || !okIp) throw new AppError("rate_limited", "Too many sign-in emails. Try again in an hour.");
 
   const exists = await env.DB.prepare("SELECT 1 FROM users WHERE email = ?").bind(email).first();

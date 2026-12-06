@@ -77,7 +77,8 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
     if (o.dismissed) return teardown;
 
     const reduceMotion = o.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    if (particles && !reduceMotion) overlay.push(startParticles(root, particles, o.win));
+    const effect = particles && !reduceMotion ? particles : undefined;
+    if (effect && effect.area !== "banner") overlay.push(startParticles(root, effect, o.win));
     if (ornaments) {
       // The engine is a separate file, fetched only for themes that use it.
       let removeOrnaments: (() => void) | null = null;
@@ -94,17 +95,24 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
       });
     }
     if (banner) {
-      overlay.push(
-        renderBanner(root, banner, countdown, {
-          assetBase: o.assetBase,
-          now: o.now,
-          onClose: () => {
-            // Closing hides the banner and stops the effect; element styles stay.
-            closeOverlay();
-            o.onDismiss();
-          },
-        }),
-      );
+      // An effect that falls inside the banner goes when the banner goes.
+      let stopInside = () => {};
+      const b = renderBanner(root, banner, countdown, {
+        assetBase: o.assetBase,
+        now: o.now,
+        reduceMotion,
+        onClose: () => {
+          // Closing hides the banner and stops the effect; element styles stay.
+          closeOverlay();
+          o.onDismiss();
+        },
+        onEnd: () => stopInside(),
+      });
+      if (effect?.area === "banner" && b.bar.isConnected) stopInside = startParticles(root, effect, o.win, b.bar);
+      overlay.push(() => {
+        stopInside();
+        b.remove();
+      });
     }
     cleanups.push(closeOverlay);
   } catch (err) {

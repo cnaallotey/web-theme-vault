@@ -1,0 +1,154 @@
+/* Landing page: the night footer. */
+
+/* Night: the last call to join, the footer, and a giant wordmark in falling snow. */
+.l-night {
+  position: relative;
+  margin-top: clamp(3rem, 6vw, 5rem);
+  background: radial-gradient(120% 70% at 50% 0%, #17232b 0%, var(--night) 60%);
+  color: #e8eef1;
+  overflow: hidden;
+}
+.l-join,
+.l-foot {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-inline: 1.25rem;
+}
+.l-join {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 2rem 4rem;
+  align-items: end;
+  padding-block: clamp(4.5rem, 9vw, 7rem) clamp(3rem, 6vw, 4.5rem);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.l-join .l-h2 {
+  color: #fff;
+  max-width: 13ch;
+}
+.l-join-side > p {
+  color: #a9b6bd;
+}
+.l-join .l-form {
+  margin-top: 1.5rem;
+}
+.l-form-dark .l-form-row {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.l-form-dark .l-input {
+  color: #fff;
+}
+.l-form-dark .l-input::placeholder {
+  color: #7d8a91;
+}
+.l-form-dark .l-cta {
+  background: linear-gradient(180deg, #ffffff, #e6ecee);
+  color: var(--ink);
+}
+.l-form-dark .l-roles {
+  justify-content: flex-start;
+}
+.l-form-dark .l-role span {
+  background: transparent;
+  color: #a9b6bd;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.l-form-dark .l-role input:checked + span {
+  background: #fff;
+  color: var(--ink);
+}
+.l-form-dark .l-form-note {
+  margin-left: 0 !important;
+  color: #7d8a91;
+}
+.l-form-dark .l-form-error {
+  margin-left: 0 !important;
+  color: #ffb4b4;
+}
+.l-done-dark {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  margin-left: 0;
+}
+.l-done-dark .l-done-note {
+  color: #a9b6bd;
+}
+.l-foot {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 1.5rem 3rem;
+  align-items: start;
+  padding-block: 2.5rem;
+  font-size: 0.875rem;
+}
+.l-foot-brand p {
+  margin-top: 0.5rem !important;
+  color: #7d8a91;
+}
+.l-foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.6rem;
+}
+.l-foot-nav a {
+  color: #a9b6bd;
+  text-decoration: none;
+}
+.l-foot-nav a:hover,
+.l-foot-top:hover {
+  color: #fff;
+}
+.l-foot-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #a9b6bd;
+  text-decoration: none;
+}
+.l-foot-top .l-arrow {
+  transform: rotate(-90deg);
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.l-giant {
+  position: relative;
+  height: clamp(15rem, 34vw, 30rem);
+}
+.l-giant-word {
+  position: absolute;
+  left: 50%;
+  bottom: -0.16em;
+  transform: translateX(-50%);
+  font-size: clamp(7rem, 27vw, 26rem);
+  font-weight: 560;
+  letter-spacing: -0.065em;
+  line-height: 1;
+  white-space: nowrap;
+  /* Over the night scene: the firs and their lights peek round the letters
+     and glow faintly through their frosted feet, and the name stays whole. */
+  z-index: 1;
+  color: transparent;
+  background: linear-gradient(180deg, #f3f7f9 0%, #c9d6dd 55%, rgba(201, 214, 221, 0.15) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  user-select: none;
+}
+.l-giant-gl {
+  position: absolute;
+  z-index: 0;
+  inset: -40% 0 0;
+  width: 100%;
+  height: 140%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s var(--ease);
+}
+@media (max-width: 760px) {
+  .l-join {
+    grid-template-columns: 1fr;
+  }
+  .l-foot {
+    grid-template-columns: 1fr;
+  }
+}

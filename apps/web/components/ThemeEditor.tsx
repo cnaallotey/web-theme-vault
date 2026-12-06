@@ -3,10 +3,8 @@
 import {
   BORDER_STYLES,
   DECORATIONS,
-  DENSITIES,
   ELEMENT_TARGETS,
   LIMITS,
-  PARTICLE_KINDS,
   SHADOWS,
   checkTheme,
   type ElementRule,
@@ -16,7 +14,9 @@ import {
 } from "@theme/shared";
 import { useEffect, useMemo, useState } from "react";
 import { fromLocalInput, timeZoneName, toLocalInput } from "../lib/client/time";
-import { ColorInput, Section, Select, Toggle } from "./controls";
+import { BannerSection, CountdownSection } from "./BannerEditor";
+import { ColorInput, Section, Toggle } from "./controls";
+import { EffectSection } from "./EffectEditor";
 import { OrnamentsEditor } from "./OrnamentsEditor";
 import { Field, inputClass } from "./ui";
 
@@ -182,129 +182,9 @@ export function ThemeEditor({ initial, name = "document", artBase }: { initial: 
         {doc.accent !== undefined && <ColorInput label="Accent" value={doc.accent} onChange={(v) => update({ accent: v })} />}
       </Section>
 
-      <Section title="Banner">
-        <Toggle
-          label="Show a banner"
-          checked={!!doc.banner}
-          onChange={(on) =>
-            update(
-              on
-                ? { banner: { text: "Our seasonal sale is on.", position: "bottom", background: accent, color: "#ffffff", ...(initialIcon ? { icon: initialIcon } : {}) } }
-                : { banner: undefined, countdown: undefined },
-            )
-          }
-        />
-        {doc.banner && (
-          <div className="space-y-3">
-            <Field label="Text" hint={`Plain text, up to ${LIMITS.bannerText} characters. Shown exactly as typed.`}>
-              <input className={inputClass} maxLength={LIMITS.bannerText} value={doc.banner.text} onChange={(e) => update({ banner: { ...doc.banner!, text: e.target.value } })} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <Field label="Position">
-                <Select label="Position" value={doc.banner.position} options={["top", "bottom"] as const} onChange={(v) => update({ banner: { ...doc.banner!, position: v } })} />
-              </Field>
-              <ColorInput label="Background" value={doc.banner.background} onChange={(v) => update({ banner: { ...doc.banner!, background: v ?? "#000000" } })} />
-              <ColorInput label="Text colour" value={doc.banner.color} onChange={(v) => update({ banner: { ...doc.banner!, color: v ?? "#ffffff" } })} />
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Link address (optional)" hint="Must start with https:// or http://">
-                <input
-                  className={inputClass}
-                  inputMode="url"
-                  placeholder="https://shop.example.com/sale"
-                  value={doc.banner.link?.url ?? ""}
-                  onChange={(e) => {
-                    const url = e.target.value;
-                    const label = doc.banner!.link?.label ?? "";
-                    update({ banner: { ...doc.banner!, link: url || label ? { url, label } : undefined } });
-                  }}
-                />
-              </Field>
-              <Field label="Link text">
-                <input
-                  className={inputClass}
-                  maxLength={LIMITS.linkLabel}
-                  placeholder="Shop the sale"
-                  value={doc.banner.link?.label ?? ""}
-                  onChange={(e) => {
-                    const label = e.target.value;
-                    const url = doc.banner!.link?.url ?? "";
-                    update({ banner: { ...doc.banner!, link: url || label ? { url, label } : undefined } });
-                  }}
-                />
-              </Field>
-            </div>
-            {initialIcon && (
-              <Toggle label="Show the theme's icon" checked={!!doc.banner.icon} onChange={(on) => update({ banner: { ...doc.banner!, icon: on ? initialIcon : undefined } })} />
-            )}
-          </div>
-        )}
-      </Section>
-
-      <Section title="Countdown">
-        <Toggle
-          label="Show a countdown in the banner"
-          disabled={!doc.banner}
-          checked={!!doc.countdown}
-          onChange={(on) => update({ countdown: on ? { label: "Sale ends in", target: new Date(Date.now() + 7 * 86400000).toISOString() } : undefined })}
-        />
-        {doc.countdown && mounted && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Label" hint="Shown before the time left.">
-              <input className={inputClass} maxLength={LIMITS.countdownLabel} value={doc.countdown.label} onChange={(e) => update({ countdown: { ...doc.countdown!, label: e.target.value } })} />
-            </Field>
-            <Field label="Counts down to" hint={`In your time zone (${timeZoneName()}). Saved as UTC.`}>
-              <input
-                type="datetime-local"
-                className={inputClass}
-                value={toLocalInput(doc.countdown.target)}
-                onChange={(e) => {
-                  const target = fromLocalInput(e.target.value);
-                  if (target) update({ countdown: { ...doc.countdown!, target } });
-                }}
-              />
-            </Field>
-          </div>
-        )}
-      </Section>
-
-      <Section title="Effect">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Field label="Particles" hint="Never shown to visitors who prefer reduced motion.">
-            <select
-              className={inputClass}
-              value={doc.particles?.kind ?? ""}
-              onChange={(e) => {
-                const kind = e.target.value as (typeof PARTICLE_KINDS)[number] | "";
-                update({ particles: kind ? { kind, density: doc.particles?.density ?? "medium" } : undefined });
-              }}
-            >
-              <option value="">none</option>
-              {PARTICLE_KINDS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
-          </Field>
-          {doc.particles && (
-            <>
-              <Field label="Amount">
-                <Select label="Amount" value={doc.particles.density} options={DENSITIES} onChange={(v) => update({ particles: { ...doc.particles!, density: v } })} />
-              </Field>
-              <ColorInput
-                optional
-                label="Colour"
-                value={doc.particles.color}
-                onChange={(v) => {
-                  const { color: _old, ...rest } = doc.particles!;
-                  update({ particles: v ? { ...rest, color: v } : rest });
-                }}
-              />
-            </>
-          )}
-        </div>
-      </Section>
+      <BannerSection doc={doc} update={update} accent={accent} initialIcon={initialIcon} />
+      <CountdownSection doc={doc} update={update} mounted={mounted} />
+      <EffectSection doc={doc} update={update} />
 
       <Section title="Ornaments">
         <OrnamentsEditor value={doc.ornaments ?? []} artBase={artBase} onChange={(o) => update({ ornaments: o.length ? o : undefined })} />
