@@ -213,7 +213,7 @@ export function ThemeEditor({
 
   return (
     <PaletteContext.Provider value={palette}>
-    <div className="space-y-4" onKeyDown={onKeyDown}>
+    <div className="a-editor" onKeyDown={onKeyDown}>
       <input type="hidden" name={name} value={JSON.stringify(doc)} />
 
       <EditorToolbar
@@ -247,7 +247,7 @@ export function ThemeEditor({
         {ELEMENT_TARGETS.map((target) => {
           const rule = ruleFor(target);
           return (
-            <div key={target} className="space-y-3 border-t border-slate-100 pt-3 first:border-0 first:pt-0">
+            <div key={target} className="a-target">
               <Toggle label={TARGET_LABELS[target]} checked={!!rule} onChange={(on) => setRule(target, on ? defaultRule(target, accent) : undefined)} />
               {rule && <RuleEditor rule={rule} onChange={(r) => setRule(target, r)} />}
             </div>
@@ -256,9 +256,9 @@ export function ThemeEditor({
       </Section>
 
       {!check.ok && (
-        <div role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          <p className="font-medium">Fix these before saving:</p>
-          <ul className="mt-1 list-disc pl-5 text-xs">
+        <div role="alert" className="a-note a-note-warn">
+          <p>Fix these before saving:</p>
+          <ul>
             {check.errors.map((e) => (
               <li key={e}>{e}</li>
             ))}

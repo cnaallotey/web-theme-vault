@@ -1,0 +1,223 @@
+/*
+ * Sign in, sign up and the email steps: one sheet of paper slapped down on
+ * the cutting mat, crop marks at its corners, loose stickers around it that
+ * can be dragged anywhere.
+ */
+
+.a-auth {
+  background: var(--s-mat);
+}
+.a-auth-mat {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.a-auth-top {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 2rem);
+}
+.a-auth-home {
+  color: #fff;
+  font: 500 1rem/1.2 var(--s-hand);
+  text-underline-offset: 4px;
+}
+.a-auth .a-auth-top :focus-visible,
+.a-auth .a-auth-home:focus-visible {
+  outline-color: var(--s-butter);
+}
+.a-auth-stage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 5vw, 3rem) clamp(1rem, 4vw, 2rem);
+}
+
+/* The sheet */
+.a-auth-sheet {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 1.1rem;
+  width: min(100%, 27rem);
+  padding: clamp(1.6rem, 5vw, 2.4rem);
+  border-radius: 18px;
+  background: #fff;
+  color: var(--s-ink);
+  box-shadow:
+    0 2px 0 rgb(15 20 48 / 0.08),
+    0 40px 60px -30px rgb(8 14 50 / 0.6);
+  rotate: -1deg;
+}
+.a-auth-crops i {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border: 0 solid rgb(255 255 255 / 0.75);
+}
+.a-auth-crops i:nth-child(1) {
+  left: -28px;
+  top: -28px;
+  border-width: 0 1.5px 1.5px 0;
+}
+.a-auth-crops i:nth-child(2) {
+  right: -28px;
+  top: -28px;
+  border-width: 0 0 1.5px 1.5px;
+}
+.a-auth-crops i:nth-child(3) {
+  left: -28px;
+  bottom: -28px;
+  border-width: 1.5px 1.5px 0 0;
+}
+.a-auth-crops i:nth-child(4) {
+  right: -28px;
+  bottom: -28px;
+  border-width: 1.5px 0 0 1.5px;
+}
+.a-auth-title {
+  margin: 0;
+  font: 860 clamp(2.2rem, 7vw, 2.9rem) / 0.98 var(--s-display);
+  font-variation-settings:
+    "opsz" 144,
+    "SOFT" 100,
+    "WONK" 1;
+  letter-spacing: -0.025em;
+}
+.a-auth-lede {
+  margin: -0.2rem 0 0.3rem;
+  color: var(--s-ink-soft);
+}
+.a-auth-form {
+  display: grid;
+  gap: 1rem;
+}
+.a-auth-form .a-btn {
+  width: 100%;
+  padding-block: 0.85rem;
+  font-size: 1.02rem;
+}
+.a-auth-form .a-actions {
+  margin-top: 0.2rem;
+}
+.a-auth-switch {
+  margin: 0.2rem 0 0;
+  padding-top: 1rem;
+  border-top: 2px dashed rgb(15 20 48 / 0.14);
+  color: var(--s-ink-soft);
+  font-size: 0.95rem;
+}
+.a-auth-switch a {
+  color: var(--s-mat);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+/* Loose stickers */
+.a-auth-loose {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-auth-slot {
+  position: absolute;
+  translate: -50% -50%;
+  cursor: grab;
+  touch-action: none;
+}
+.a-auth-slot:active {
+  cursor: grabbing;
+}
+.a-auth-sticker {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  background: var(--s-paper);
+}
+:where(.a-auth) .a-auth-art {
+  width: 74%;
+  aspect-ratio: 1;
+}
+
+/* The airmail envelope on the "check your email" sheet. */
+.a-mail {
+  position: relative;
+  justify-self: start;
+  width: 128px;
+  height: 84px;
+  margin-bottom: 0.2rem;
+  border: 7px solid transparent;
+  border-radius: 8px;
+  background:
+    linear-gradient(#f7f4ee, #f7f4ee) padding-box,
+    repeating-linear-gradient(-45deg, var(--s-berry) 0 10px, #fff 10px 20px, var(--s-mat) 20px 30px, #fff 30px 40px) border-box;
+  box-shadow: 0 10px 20px -8px rgb(15 20 48 / 0.35);
+  rotate: -4deg;
+}
+.a-mail-flap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58%;
+  background: #ebe5d8;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.a-mail-stamp {
+  position: absolute;
+  right: -16px;
+  top: -18px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 54px;
+  border: 4px dotted #fff;
+  background: var(--s-pink) padding-box;
+  box-shadow: 0 3px 6px rgb(15 20 48 / 0.25);
+  color: var(--s-ink);
+  font: 800 0.62rem/1 var(--s-body);
+  rotate: 12deg;
+}
+
+/* Before the entrance (motion only): hidden, but shown anyway after 1.2s, so a slow script never hides the form for long. */
+.a-wait [data-auth-sheet],
+.a-wait [data-auth-sticker] {
+  opacity: 0;
+  animation: s-show 0.3s 1.2s forwards;
+}
+
+@media (max-width: 760px) {
+  /* No room around the sheet: a few stickers peek from the edges instead. */
+  .a-auth-slot:nth-child(n + 4) {
+    display: none;
+  }
+  .a-auth-slot:nth-child(1) {
+    left: 12% !important;
+    top: 6% !important;
+  }
+  .a-auth-slot:nth-child(2) {
+    left: 90% !important;
+    top: 8% !important;
+  }
+  .a-auth-slot:nth-child(3) {
+    left: 88% !important;
+    top: 94% !important;
+  }
+  .a-auth-sticker {
+    scale: 0.7;
+  }
+  .a-auth-stage {
+    padding-block: 3.5rem;
+  }
+  .a-auth-crops {
+    display: none;
+  }
+}

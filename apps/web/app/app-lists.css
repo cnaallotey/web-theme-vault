@@ -1,0 +1,171 @@
+/* The dashboard's lists: empty states, the site list, install status and the campaigns table. */
+
+/* Empty states: a handwritten note with an arrow to the form below. */
+.a-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.25rem;
+}
+.a-empty-note {
+  max-width: 26rem;
+  margin: 0;
+  color: var(--s-ink-soft);
+  font: 500 1.15rem/1.35 var(--s-hand);
+  rotate: -1.5deg;
+}
+.a-empty-arrow {
+  flex: none;
+  width: 44px;
+  margin-top: 0.6rem;
+  fill: none;
+  stroke: var(--s-berry);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The site list: each site a row with its initial on a round sticker. */
+.a-sites {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-site {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem 0.75rem 0.85rem;
+  border: 2px solid var(--a-line);
+  border-radius: 16px;
+  color: var(--s-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    translate 0.2s,
+    box-shadow 0.2s;
+}
+.a-site:hover {
+  border-color: var(--s-ink);
+  box-shadow: 0 4px 0 var(--s-ink);
+  translate: 0 -2px;
+}
+.a-site-mark {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 50%;
+  background: var(--s-butter);
+  font: 860 1.2rem/1 var(--s-display);
+  text-transform: uppercase;
+  transition: rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.a-site:hover .a-site-mark {
+  rotate: -14deg;
+}
+.a-site-mark[data-tint="1"] {
+  background: var(--s-pink);
+}
+.a-site-mark[data-tint="2"] {
+  background: var(--s-ice);
+}
+.a-site-mark[data-tint="3"] {
+  background: #c9f0d8;
+}
+.a-site-domain {
+  overflow: hidden;
+  font: 860 1.15rem/1.2 var(--s-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a-seen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.a-seen::before,
+.a-status-dot {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: #b4b9cc;
+}
+.a-seen[data-seen="ok"],
+.a-status[data-seen="ok"] strong {
+  color: #17704a;
+}
+.a-seen[data-seen="ok"]::before,
+.a-status[data-seen="ok"] .a-status-dot {
+  background: var(--s-pine);
+}
+.a-seen[data-seen="stale"],
+.a-status[data-seen="stale"] strong {
+  color: #8a6200;
+}
+.a-seen[data-seen="stale"]::before,
+.a-status[data-seen="stale"] .a-status-dot {
+  background: var(--s-butter);
+  box-shadow: 0 0 0 2px #e0b400;
+}
+.a-status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+/* The campaigns table */
+.a-table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1.25rem;
+}
+.a-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  text-align: left;
+}
+.a-table th {
+  padding: 0 0.75rem 0.6rem 0;
+  color: var(--s-ink-soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.a-table td {
+  padding: 0.8rem 0.75rem 0.8rem 0;
+  border-top: 1.5px solid var(--a-line);
+  white-space: nowrap;
+}
+.a-row-link {
+  color: var(--s-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.a-row-link:hover {
+  color: var(--s-mat);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.a-golive {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+@media (max-width: 640px) {
+  .a-site {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .a-site .a-seen {
+    grid-column: 2;
+  }
+}

@@ -1,36 +1,49 @@
+import "@fontsource-variable/fraunces/full.css";
+import "@fontsource-variable/figtree";
+import "@fontsource-variable/shantell-sans";
+import "../stickers-base.css";
+import "../app.css";
+import "../app-lists.css";
+import "../app-parts.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppNav } from "../../components/AppNav";
+import { Flake } from "../../components/stickers/Shapes";
 import { requireAccount } from "../../lib/next/session";
 import { signOutAction } from "../(auth)/actions";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireAccount();
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-6 py-3">
-          <div className="flex items-center gap-6">
-            <Link href="/sites" className="font-semibold">
-              themejs
-            </Link>
-            <nav className="flex gap-4 text-sm text-slate-600">
-              <Link className="hover:text-slate-900" href="/sites">
-                Sites
-              </Link>
-              <Link className="hover:text-slate-900" href="/themes">
-                Themes
-              </Link>
-            </nav>
-          </div>
-          <div className="flex items-center gap-3 text-sm text-slate-600">
-            <span>{session.accountName}</span>
+    <div className="a-app">
+      <a href="#main" className="s-skip">
+        Skip to content
+      </a>
+      <header className="a-bar">
+        <div className="a-bar-row">
+          <Link href="/sites" className="a-logo">
+            <span className="a-logo-mark s-cut" aria-hidden>
+              <Flake size={16} />
+            </span>
+            themejs
+          </Link>
+          <div className="a-bar-end">
+            <p className="a-nametag s-cut">
+              <span className="a-nametag-top">
+                Hello <small>my name is</small>
+              </span>
+              <span className="a-nametag-name">{session.accountName}</span>
+            </p>
             <form action={signOutAction}>
-              <button className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium hover:bg-slate-50">Sign out</button>
+              <button className="a-signout">Sign out</button>
             </form>
           </div>
         </div>
+        <AppNav />
       </header>
-      <main className="mx-auto max-w-5xl space-y-6 px-6 py-8">{children}</main>
+      <main id="main" className="a-main">
+        {children}
+      </main>
     </div>
   );
 }

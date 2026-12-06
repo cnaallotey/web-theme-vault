@@ -1,8 +1,7 @@
 import { env } from "cloudflare:workers";
-import Link from "next/link";
 import { ActionForm, PreviewPanel } from "../../../../components/forms";
 import { DateRange, ThemeEditor } from "../../../../components/ThemeEditor";
-import { Card, StateBadge } from "../../../../components/ui";
+import { Card, PageHead, StateBadge } from "../../../../components/ui";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
 import { getCampaign, getPalette, getSite, getTheme } from "../../../../lib/server";
@@ -27,19 +26,13 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
 
   return (
     <>
-      <div>
-        <Link href={`/sites/${site.id}`} className="text-sm text-slate-500 hover:underline">
-          ← {site.domain}
-        </Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{theme?.name ?? "Campaign"} campaign</h1>
-          <StateBadge state={campaign.state} />
-        </div>
-        <p className="mt-1 text-sm text-slate-600">{STATE_HELP[campaign.state]}</p>
-      </div>
+      <PageHead back={{ href: `/sites/${site.id}`, label: site.domain }} title={`${theme?.name ?? "Campaign"} campaign`}>
+        <StateBadge state={campaign.state} />
+      </PageHead>
+      <p className="a-head-help">{STATE_HELP[campaign.state]}</p>
 
       <Card title="Go live">
-        <div className="flex flex-wrap gap-6">
+        <div className="a-golive">
           {campaign.status !== "published" ? (
             <ActionForm action={publishAction} hidden={hidden} submit="Publish" />
           ) : (

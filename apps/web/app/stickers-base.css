@@ -3,9 +3,12 @@
  * paper, and stickers in five candy colours with white kiss-cut edges.
  * Display type is Fraunces at its softest and heaviest; notes are in
  * Shantell Sans, the way you'd scribble on a sheet.
+ *
+ * The dashboard and sign-in pages (.a-app) share these tokens.
  */
 
-.s-page {
+.s-page,
+.a-app {
   --s-mat: #2140b0;
   --s-mat-deep: #182f86;
   --s-paper: #f1f3f7;
@@ -55,11 +58,11 @@
 }
 
 /* Ornament art from the delivery host: coloured layers masked by SVGs. Low specificity, so placement wins. */
-:where(.s-page) .l-art {
+:where(.s-page, .a-app) .l-art {
   position: relative;
   display: block;
 }
-:where(.s-page) .l-art-layer {
+:where(.s-page, .a-app) .l-art-layer {
   position: absolute;
   inset: 0;
   mask-size: contain;
@@ -69,7 +72,7 @@
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
 }
-:where(.s-page) .l-art-edge .l-art-layer {
+:where(.s-page, .a-app) .l-art-edge .l-art-layer {
   mask-size: auto 100%;
   mask-repeat: repeat-x;
   mask-position: left bottom;

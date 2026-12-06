@@ -9,7 +9,7 @@ import { toHex6 } from "./controls";
 /** Tools around the theme editor: undo and redo, theme files, brand colours and section resets. */
 
 const PALETTE_MAX = 8;
-const toolClass = "rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40";
+const toolClass = "a-tool";
 
 export function EditorToolbar({
   canUndo,
@@ -51,14 +51,14 @@ export function EditorToolbar({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="a-toolbar">
         <button type="button" className={toolClass} disabled={!canUndo} onClick={onUndo} aria-keyshortcuts="Control+Z Meta+Z">
           Undo
         </button>
         <button type="button" className={toolClass} disabled={!canRedo} onClick={onRedo} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">
           Redo
         </button>
-        <span className="mx-1 h-5 w-px bg-slate-200" aria-hidden />
+        <span className="a-toolbar-gap" aria-hidden />
         <button type="button" className={toolClass} onClick={download}>
           Download theme file
         </button>
@@ -68,10 +68,10 @@ export function EditorToolbar({
         <input ref={file} type="file" accept=".json,application/json" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => read(e.target.files?.[0])} />
       </div>
       {note && (
-        <div role={note.ok ? "status" : "alert"} className={`rounded-lg px-3 py-2 text-sm ${note.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>
+        <div role={note.ok ? "status" : "alert"} className={`a-note ${note.ok ? "a-note-ok" : "a-note-bad"}`}>
           <p>{note.text}</p>
           {note.details && (
-            <ul className="mt-1 list-disc pl-5 text-xs">
+            <ul>
               {note.details.map((d) => (
                 <li key={d}>{d}</li>
               ))}
@@ -103,22 +103,22 @@ export function BrandPalette({ palette, onChange, suggestion }: { palette: strin
   const has = palette.includes(adding.toLowerCase());
 
   return (
-    <div className="space-y-2 rounded-lg bg-slate-50 p-3">
+    <div className="a-palette">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-slate-700">Brand colours</span>
+        <span className="a-palette-title">Brand colours</span>
         {palette.length === 0 && <span className="text-xs text-slate-500">None yet. Saved colours show as swatches under every colour picker.</span>}
         {palette.map((c) => (
-          <span key={c} className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white py-0.5 pl-0.5 pr-2 text-xs text-slate-700">
-            <span className="h-5 w-5 rounded-full border border-slate-300" style={{ background: c }} aria-hidden />
+          <span key={c} className="a-chip">
+            <span className="a-chip-dot" style={{ background: c }} aria-hidden />
             {c}
-            <button type="button" disabled={pending} onClick={() => save(palette.filter((x) => x !== c))} aria-label={`Remove ${c} from brand colours`} className="ml-0.5 text-slate-400 hover:text-red-700">
+            <button type="button" disabled={pending} onClick={() => save(palette.filter((x) => x !== c))} aria-label={`Remove ${c} from brand colours`} className="a-chip-x">
               ×
             </button>
           </span>
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <input type="color" aria-label="Colour to add" value={adding} onChange={(e) => setAdding(e.target.value)} className="h-8 w-12 cursor-pointer rounded border border-slate-300 bg-white" />
+        <input type="color" aria-label="Colour to add" value={adding} onChange={(e) => setAdding(e.target.value)} className="a-colour-input a-colour-small" />
         <button type="button" className={toolClass} disabled={pending || full || has} onClick={() => save([...palette, adding.toLowerCase()])}>
           Add to brand colours
         </button>
@@ -137,7 +137,7 @@ export function BrandPalette({ palette, onChange, suggestion }: { palette: strin
 export function ResetButton({ show, onReset, section }: { show: boolean; onReset: () => void; section: string }) {
   if (!show) return null;
   return (
-    <button type="button" onClick={onReset} className="text-xs font-medium text-slate-600 underline hover:text-slate-900" aria-label={`Reset ${section} to the saved version`}>
+    <button type="button" onClick={onReset} className="a-reset" aria-label={`Reset ${section} to the saved version`}>
       Reset to saved
     </button>
   );

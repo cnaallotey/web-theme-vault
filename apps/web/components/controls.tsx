@@ -17,8 +17,8 @@ export function toHex6(c: string | undefined, fallback = "#000000"): string {
 
 export function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label className={`flex items-center gap-2 text-sm font-medium ${disabled ? "text-slate-400" : "text-slate-800"}`}>
-      <input type="checkbox" className="h-4 w-4 rounded border-slate-300" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+    <label className="a-toggle" data-disabled={disabled || undefined}>
+      <input type="checkbox" role="switch" className="a-switch" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
@@ -29,8 +29,8 @@ export function ColorInput({ label, value, onChange, optional }: { label: string
   const palette = useContext(PaletteContext);
   const current = toHex6(value);
   return (
-    <div className="space-y-1">
-      <span className="flex items-center gap-2 text-xs font-medium text-slate-600">
+    <div className="a-colour">
+      <span className="a-colour-label">
         {optional && <input type="checkbox" aria-label={`Set ${label}`} checked={on} onChange={(e) => onChange(e.target.checked ? (palette[0] ?? "#000000") : undefined)} />}
         {label}
       </span>
@@ -40,10 +40,10 @@ export function ColorInput({ label, value, onChange, optional }: { label: string
         disabled={!on}
         value={current}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-full cursor-pointer rounded border border-slate-300 bg-white disabled:cursor-not-allowed disabled:opacity-40"
+        className="a-colour-input"
       />
       {on && palette.length > 0 && (
-        <div className="flex flex-wrap gap-1" role="group" aria-label={`Brand colours for ${label}`}>
+        <div className="a-swatches" role="group" aria-label={`Brand colours for ${label}`}>
           {palette.map((c) => (
             <button
               key={c}
@@ -52,7 +52,7 @@ export function ColorInput({ label, value, onChange, optional }: { label: string
               aria-label={`Use ${c}`}
               aria-pressed={toHex6(c) === current}
               onClick={() => onChange(c)}
-              className="h-4 w-4 rounded-full border border-slate-300 aria-pressed:ring-2 aria-pressed:ring-slate-900 aria-pressed:ring-offset-1"
+              className="a-swatch"
               style={{ background: c }}
             />
           ))}
@@ -77,9 +77,9 @@ export function Select<T extends string>({ value, options, onChange, label }: { 
 /** `aside` sits on the top edge, opposite the title: used for each section's reset button. */
 export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <fieldset className="relative space-y-3 rounded-lg border border-slate-200 p-4">
-      <legend className="px-1 text-sm font-semibold text-slate-900">{title}</legend>
-      {aside && <div className="absolute -top-3 right-3 bg-white px-1">{aside}</div>}
+    <fieldset className="a-section">
+      <legend className="a-tape">{title}</legend>
+      {aside && <div className="a-section-aside">{aside}</div>}
       {children}
     </fieldset>
   );
@@ -104,7 +104,7 @@ export function TextButton({ children, onClick, disabled, danger }: { children: 
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`text-sm font-medium underline disabled:opacity-40 ${danger ? "text-red-700" : "text-slate-800"}`}
+      className={`a-textbtn ${danger ? "a-textbtn-danger" : ""}`}
     >
       {children}
     </button>

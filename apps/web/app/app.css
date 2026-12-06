@@ -1,0 +1,485 @@
+/*
+ * The dashboard: the workbench beside the landing page's cutting mat.
+ * A strip of blue mat across the top, paper folder tabs rising out of it,
+ * and white sheets laid on graph paper below. Tokens come from
+ * stickers-base.css; lists are in app-lists.css, editor controls and theme
+ * cards in app-parts.css.
+ */
+
+/*
+ * The editors still carry a few Tailwind colour utilities. Inside the app their
+ * greys take the ink's blue cast and the status colours become the sticker
+ * colours, so nothing reads as a stock grey kit.
+ */
+.a-app {
+  --color-slate-50: #f5f6fa;
+  --color-slate-100: #eceef5;
+  --color-slate-200: #dcdfea;
+  --color-slate-300: #c3c8d9;
+  --color-slate-400: #9096ae;
+  --color-slate-500: #646b87;
+  --color-slate-600: #4a5170;
+  --color-slate-700: #363d5c;
+  --color-slate-800: #232a48;
+  --color-slate-900: #0f1430;
+  --color-emerald-50: #e3f4ec;
+  --color-emerald-700: #17704a;
+  --color-emerald-800: #135f3e;
+  --color-amber-50: #fff6d6;
+  --color-amber-700: #8a6200;
+  --color-amber-800: #6e4e00;
+  --color-amber-900: #5a4000;
+  --color-red-50: #fde8e8;
+  --color-red-700: #b8262a;
+  --color-red-800: #9c1f22;
+  --color-blue-700: #2140b0;
+  --a-line: rgb(15 20 48 / 0.14);
+  --a-radius: 20px;
+  min-height: 100vh;
+  /* Graph paper: the same 32px squares as the mat, in faint ink. */
+  background-color: var(--s-paper);
+  background-image:
+    linear-gradient(rgb(33 64 176 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(33 64 176 / 0.07) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+.a-app :focus-visible {
+  outline: 3px solid var(--s-mat);
+  outline-offset: 2px;
+}
+.a-app ::selection {
+  background: var(--s-butter);
+  color: var(--s-ink);
+}
+
+/* The mat strip */
+.a-bar {
+  position: relative;
+  background-color: var(--s-mat);
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.18) 1.5px, transparent 1.5px), linear-gradient(90deg, rgb(255 255 255 / 0.18) 1.5px, transparent 1.5px),
+    linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+  background-size:
+    160px 160px,
+    160px 160px,
+    32px 32px,
+    32px 32px;
+  color: #fff;
+}
+.a-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 4vw, 2rem) 0.75rem;
+}
+.a-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: #fff;
+  font: 860 1.45rem/1 var(--s-display);
+  font-variation-settings:
+    "opsz" 144,
+    "SOFT" 100,
+    "WONK" 1;
+  text-decoration: none;
+}
+.a-logo-mark {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: var(--s-berry);
+  transition: rotate 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.a-logo:hover .a-logo-mark {
+  rotate: 72deg;
+}
+.a-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+/* "Hello my name is", the conference sticker, with the account's name written in. */
+.a-nametag {
+  display: grid;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--s-ink);
+  text-align: center;
+  rotate: -2.5deg;
+}
+.a-nametag-top {
+  padding: 0.2rem 0.75rem 0.15rem;
+  background: var(--s-berry);
+  color: #fff;
+  font: 800 0.8rem/1 var(--s-body);
+}
+.a-nametag-top small {
+  display: block;
+  font-size: 0.56rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.a-nametag-name {
+  max-width: 13rem;
+  overflow: hidden;
+  padding: 0.25rem 0.75rem 0.35rem;
+  font: 600 1rem/1.1 var(--s-hand);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a-signout {
+  padding: 0.45rem 0.9rem;
+  border: 2px solid rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: 700 0.82rem/1 var(--s-body);
+  cursor: pointer;
+}
+.a-signout:hover {
+  background: #fff;
+  color: var(--s-mat);
+}
+.a-app .a-bar :focus-visible {
+  outline-color: var(--s-butter);
+}
+
+/* Folder tabs: paper rising out of the mat; the current one joins the page. */
+.a-tabs {
+  display: flex;
+  gap: 0.4rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2rem);
+}
+.a-tab {
+  position: relative;
+  top: 1px;
+  padding: 0.6rem 1.3rem 0.55rem;
+  border-radius: 14px 14px 0 0;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font: 700 0.98rem/1 var(--s-body);
+  text-decoration: none;
+  transition:
+    background-color 0.2s,
+    translate 0.2s;
+}
+.a-tab:hover {
+  background: rgb(255 255 255 / 0.28);
+  translate: 0 -2px;
+}
+.a-tab[aria-current="page"] {
+  background: var(--s-paper);
+  color: var(--s-ink);
+  translate: none;
+}
+
+/* Page */
+.a-main {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1rem, 4vw, 2rem) 5rem;
+}
+.a-head {
+  display: grid;
+  gap: 0.4rem;
+}
+.a-back {
+  justify-self: start;
+  color: var(--s-ink-soft);
+  font: 500 1.05rem/1.2 var(--s-hand);
+  text-decoration: none;
+}
+.a-back:hover {
+  color: var(--s-mat);
+}
+.a-back span {
+  display: inline-block;
+  transition: translate 0.2s;
+}
+.a-back:hover span {
+  translate: -4px 0;
+}
+.a-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+.a-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font: 860 clamp(2.1rem, 4.6vw, 3.3rem) / 1 var(--s-display);
+  font-variation-settings:
+    "opsz" 144,
+    "SOFT" 100,
+    "WONK" 1;
+  letter-spacing: -0.025em;
+}
+.a-head-note {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--s-ink-soft);
+  font: 500 1.05rem/1.35 var(--s-hand);
+  rotate: -1deg;
+}
+.a-head-help {
+  margin: -0.75rem 0 0;
+  color: var(--s-ink-soft);
+}
+
+/* Sheets */
+.a-card {
+  min-width: 0;
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border-radius: var(--a-radius);
+  background: #fff;
+  box-shadow:
+    0 1px 0 rgb(15 20 48 / 0.06),
+    0 24px 50px -30px rgb(15 20 48 / 0.35);
+}
+.a-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px dashed var(--a-line);
+}
+.a-card-title {
+  margin: 0;
+  font: 860 1.4rem/1.1 var(--s-display);
+  font-variation-settings:
+    "opsz" 72,
+    "SOFT" 100,
+    "WONK" 1;
+}
+.a-stack {
+  display: grid;
+  gap: 0.9rem;
+}
+.a-muted {
+  color: var(--s-ink-soft);
+}
+.a-link {
+  color: var(--s-mat);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+/* Buttons: candy pills with a hard ink shadow that presses in. */
+.a-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1.3rem;
+  border: 2.5px solid var(--s-ink);
+  border-radius: 999px;
+  font: 700 0.98rem/1.1 var(--s-body);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--s-ink);
+  transition:
+    translate 0.12s,
+    box-shadow 0.12s,
+    rotate 0.12s;
+}
+.a-btn:hover:not(:disabled) {
+  translate: 0 -2px;
+  rotate: -1deg;
+  box-shadow: 0 5px 0 var(--s-ink);
+}
+.a-btn:active:not(:disabled) {
+  translate: 0 3px;
+  rotate: 0deg;
+  box-shadow: 0 0 0 var(--s-ink);
+}
+.a-btn:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+.a-btn-primary {
+  background: var(--s-mat);
+  color: #fff;
+}
+.a-btn-secondary {
+  background: #fff;
+  color: var(--s-ink);
+}
+.a-btn-danger {
+  background: var(--s-berry);
+  color: #fff;
+}
+.a-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Fields */
+.a-field {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.a-label {
+  color: var(--s-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.a-hint {
+  color: var(--s-ink-soft);
+  font-size: 0.82rem;
+}
+.a-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.85rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--s-ink);
+  font: 500 0.95rem/1.3 var(--s-body);
+  transition: box-shadow 0.15s;
+}
+.a-input::placeholder {
+  color: #8a90a8;
+}
+.a-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgb(33 64 176 / 0.25);
+}
+select.a-input {
+  appearance: none;
+  padding-right: 2.2rem;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230f1430' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 0.85rem center;
+}
+textarea.a-input {
+  resize: vertical;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.88rem;
+}
+/* A field and its button on one line, the button sitting on the field's baseline. */
+.a-inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.a-inline-form > .a-field {
+  flex: 1 1 16rem;
+  max-width: 26rem;
+}
+.a-inline-form > .a-note {
+  flex-basis: 100%;
+}
+.a-inline-form .a-field:has(.a-hint) + .a-actions {
+  margin-bottom: 1.45rem;
+}
+
+/* Messages: a strip of tape coloured by what happened. */
+.a-note {
+  padding: 0.65rem 0.9rem 0.65rem 1rem;
+  border-left: 5px solid;
+  border-radius: 6px 12px 12px 6px;
+  font-size: 0.92rem;
+}
+.a-note p {
+  margin: 0;
+  font-weight: 600;
+}
+.a-note ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+}
+.a-note-ok {
+  border-color: var(--s-pine);
+  background: #e3f4ec;
+  color: #135f3e;
+}
+.a-note-bad {
+  border-color: var(--s-berry);
+  background: #fde8e8;
+  color: #9c1f22;
+}
+.a-note-warn {
+  border-color: var(--s-butter);
+  background: #fff6d6;
+  color: #5a4000;
+}
+
+/* State stickers */
+.a-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: var(--s-paper-2);
+  color: var(--s-ink);
+  font: 800 0.8rem/1 var(--s-body);
+  text-transform: capitalize;
+  white-space: nowrap;
+  rotate: -3deg;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+    drop-shadow(0 2px 3px rgb(8 14 50 / 0.25));
+}
+.a-badge[data-state="scheduled"] {
+  background: var(--s-butter);
+}
+.a-badge[data-state="live"] {
+  background: var(--s-pine);
+  color: #fff;
+}
+.a-badge[data-state="ended"] {
+  color: var(--s-ink-soft);
+}
+.a-badge[data-state="off"] {
+  background: var(--s-berry);
+  color: #fff;
+}
+.a-badge-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #b6f5cf;
+  animation: a-pulse 1.6s ease-in-out infinite;
+}
+@keyframes a-pulse {
+  50% {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+}
+
+@media (max-width: 640px) {
+  .a-nametag {
+    display: none;
+  }
+  .a-tab {
+    padding-inline: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-app *,
+  .a-app *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,17 +1,41 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ActionResult } from "../lib/next/action-result";
 
+/**
+ * The dashboard's building blocks, drawn as the workbench next to the
+ * landing page's cutting mat: white sheets on graph paper, candy pill
+ * buttons and sticker badges. Styles live in app/app.css.
+ */
+
 export function Card({ title, children, aside }: { title?: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <section className="a-card">
       {(title || aside) && (
-        <div className="mb-4 flex items-center justify-between gap-4">
-          {title && <h2 className="text-base font-semibold text-slate-900">{title}</h2>}
+        <div className="a-card-head">
+          {title && <h2 className="a-card-title">{title}</h2>}
           {aside}
         </div>
       )}
       {children}
     </section>
+  );
+}
+
+/** The top of every page: an optional way back, the title, then anything that belongs beside it. */
+export function PageHead({ back, title, children }: { back?: { href: string; label: string }; title: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="a-head">
+      {back && (
+        <Link href={back.href} className="a-back">
+          <span aria-hidden>←</span> {back.label}
+        </Link>
+      )}
+      <div className="a-head-row">
+        <h1 className="a-title">{title}</h1>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -26,31 +50,21 @@ export function Button({
   disabled?: boolean;
   type?: "submit" | "button";
 }) {
-  const styles = {
-    primary: "bg-slate-900 text-white hover:bg-slate-700",
-    secondary: "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
-    danger: "bg-red-600 text-white hover:bg-red-500",
-  }[variant];
   return (
-    <button
-      type={type}
-      disabled={disabled}
-      className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${styles}`}
-    >
+    <button type={type} disabled={disabled} className={`a-btn a-btn-${variant}`}>
       {children}
     </button>
   );
 }
 
-export const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-200";
+export const inputClass = "a-input";
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <label className="block space-y-1">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+    <label className="a-field">
+      <span className="a-label">{label}</span>
       {children}
-      {hint && <span className="block text-xs text-slate-500">{hint}</span>}
+      {hint && <span className="a-hint">{hint}</span>}
     </label>
   );
 }
@@ -58,13 +72,10 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 export function Result({ result }: { result: ActionResult<unknown> }) {
   if (!result.message) return null;
   return (
-    <div
-      role={result.ok ? "status" : "alert"}
-      className={`rounded-lg px-3 py-2 text-sm ${result.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}
-    >
+    <div role={result.ok ? "status" : "alert"} className={`a-note ${result.ok ? "a-note-ok" : "a-note-bad"}`}>
       <p>{result.message}</p>
       {result.details && result.details.length > 0 && (
-        <ul className="mt-1 list-disc pl-5 text-xs">
+        <ul>
           {result.details.map((d) => (
             <li key={d}>{d}</li>
           ))}
@@ -74,18 +85,25 @@ export function Result({ result }: { result: ActionResult<unknown> }) {
   );
 }
 
-const STATE_STYLES: Record<string, string> = {
-  draft: "bg-slate-100 text-slate-700",
-  scheduled: "bg-amber-100 text-amber-800",
-  live: "bg-emerald-100 text-emerald-800",
-  ended: "bg-slate-100 text-slate-500",
-  off: "bg-red-100 text-red-700",
-};
-
+/** A campaign's state as a little sticker: butter when scheduled, pine when live, berry when off. */
 export function StateBadge({ state }: { state: string }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${STATE_STYLES[state] ?? ""}`}>
+    <span className="a-badge" data-state={state}>
+      {state === "live" && <span className="a-badge-dot" aria-hidden />}
       {state}
     </span>
+  );
+}
+
+/** What an empty list says instead: a handwritten note pointing at the next step. */
+export function Empty({ children }: { children: ReactNode }) {
+  return (
+    <div className="a-empty">
+      <p className="a-empty-note">{children}</p>
+      <svg className="a-empty-arrow" viewBox="0 0 60 70" aria-hidden>
+        <path d="M14 4c22 6 34 24 30 52" />
+        <path d="M34 48l10 10 8-12" />
+      </svg>
+    </div>
   );
 }
