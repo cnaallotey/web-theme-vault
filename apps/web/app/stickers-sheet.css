@@ -1,0 +1,238 @@
+/* Washi tape strips and the printed ornament sheet. */
+
+.s-tapes {
+  position: relative;
+  z-index: 10;
+  height: 120px;
+  margin: -60px 0 -40px;
+  pointer-events: none;
+}
+.s-tape {
+  position: absolute;
+  left: -5%;
+  width: 110%;
+  overflow: hidden;
+  padding: 0.7rem 0;
+  box-shadow: 0 6px 14px rgb(8 14 50 / 0.18);
+  /* Torn ends and a faint paper weave. */
+  mask-image: linear-gradient(90deg, transparent, #000 1.5%, #000 98.5%, transparent);
+}
+.s-tape-pink {
+  top: 14px;
+  rotate: -2.2deg;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.12) 0 2px, transparent 2px 6px), var(--s-pink);
+}
+.s-tape-butter {
+  top: 58px;
+  rotate: 1.6deg;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.14) 0 2px, transparent 2px 6px), var(--s-butter);
+}
+.s-tape-track {
+  display: flex;
+  width: max-content;
+}
+.s-tape-run {
+  display: flex;
+}
+.s-tape-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding-right: 1.1rem;
+  color: var(--s-ink);
+  font: 860 1.35rem/1 var(--s-display);
+  font-variation-settings:
+    "opsz" 72,
+    "SOFT" 100,
+    "WONK" 1;
+  white-space: nowrap;
+}
+
+/* The ornament sheet */
+.s-sheet-sec {
+  padding-top: clamp(6rem, 12vw, 9rem) !important;
+}
+.s-sheet {
+  position: relative;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 1px 0 rgb(15 20 48 / 0.06),
+    0 30px 60px -30px rgb(15 20 48 / 0.35);
+}
+.s-crops i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 0 solid var(--s-ink-soft);
+}
+.s-crops i:nth-child(1) {
+  left: -30px;
+  top: -30px;
+  border-width: 0 1.5px 1.5px 0;
+}
+.s-crops i:nth-child(2) {
+  right: -30px;
+  top: -30px;
+  border-width: 0 0 1.5px 1.5px;
+}
+.s-crops i:nth-child(3) {
+  left: -30px;
+  bottom: -30px;
+  border-width: 1.5px 1.5px 0 0;
+}
+.s-crops i:nth-child(4) {
+  right: -30px;
+  bottom: -30px;
+  border-width: 1.5px 0 0 1.5px;
+}
+.s-sheet-top,
+.s-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+}
+.s-sheet-top {
+  padding-bottom: 1rem;
+  border-bottom: 1.5px dashed rgb(15 20 48 / 0.18);
+}
+.s-sheet-top strong {
+  margin-right: 0.4rem;
+  color: var(--s-ink);
+}
+.s-swatches {
+  display: flex;
+  margin-left: auto;
+}
+.s-swatches i {
+  width: 26px;
+  height: 18px;
+}
+.s-reg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: var(--s-ink);
+  stroke-width: 1.2;
+}
+.s-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2rem);
+  margin: 0;
+  padding: clamp(1.5rem, 4vw, 3rem) 0;
+  list-style: none;
+}
+.s-sheet-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+}
+.s-lift {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 600px;
+}
+/* The backing paper, with a dashed kiss-cut outline where the sticker sat. */
+.s-backing {
+  position: absolute;
+  inset: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 0.2rem;
+  padding: 10% 9%;
+  border: 2px dashed rgb(15 20 48 / 0.22);
+  border-radius: 22px;
+  background: repeating-linear-gradient(-45deg, var(--s-paper) 0 8px, #fff 8px 16px);
+  color: var(--s-ink);
+  font: 500 0.95rem/1.15 var(--s-hand);
+  text-align: right;
+}
+.s-backing-label {
+  color: var(--s-ink-soft);
+  font: 600 0.72rem/1 var(--s-body);
+}
+.s-sheet-sticker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84%;
+  aspect-ratio: 1;
+  border-radius: 22px;
+  background: var(--s-paper);
+  transform-origin: 85% 15%;
+  transition:
+    transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1),
+    filter 0.3s;
+}
+.s-sheet-art {
+  width: 72%;
+}
+.s-sheet-edge {
+  width: 86%;
+}
+/* Lifting peels the sticker back from its top-right corner. */
+.s-lift:hover .s-sheet-sticker,
+.s-lift:focus-visible .s-sheet-sticker,
+.s-lift[aria-pressed="true"] .s-sheet-sticker {
+  transform: translate(-22%, 34%) rotate(-16deg) rotateX(18deg) rotateY(-22deg) scale(0.8);
+}
+.s-sheet-name {
+  color: var(--s-ink);
+  font-weight: 650;
+  font-size: 0.95rem;
+}
+.s-sheet-n {
+  margin-right: 0.3rem;
+  color: var(--s-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.s-sheet-foot {
+  padding-top: 1rem;
+  border-top: 1.5px dashed rgb(15 20 48 / 0.18);
+}
+.s-sheet-foot .s-hand {
+  color: var(--s-berry);
+  font-size: 1.15rem;
+  rotate: -2deg;
+}
+
+@media (max-width: 960px) {
+  .s-sheet-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .s-sheet-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .s-sheet-top {
+    flex-wrap: wrap;
+  }
+  .s-sheet-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .s-crops {
+    display: none;
+  }
+  .s-tape-word {
+    font-size: 1.05rem;
+  }
+}

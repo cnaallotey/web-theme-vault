@@ -1,19 +1,23 @@
-import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/fraunces/full.css";
 import "@fontsource-variable/figtree";
-import "./landing.css";
-import "./landing-demo.css";
-import "./landing-sections.css";
-import "./landing-planner.css";
-import "./landing-bottom.css";
-import "./landing-night.css";
+import "@fontsource-variable/shantell-sans";
+import "./stickers-base.css";
+import "./stickers-hero.css";
+import "./stickers-site.css";
+import "./stickers-sheet.css";
+import "./stickers-middle.css";
+import "./stickers-lower.css";
+import "./stickers-end.css";
 import { env } from "cloudflare:workers";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Agencies, Closing, Faq, Guides, Ornaments } from "../components/landing/BottomSections";
 import { FAQ, SITE } from "../components/landing/content";
-import { Motion } from "../components/landing/Motion";
-import { Changes, Planner, Steps } from "../components/landing/MidSections";
-import { Hero, Nav, Platforms, Statement } from "../components/landing/TopSections";
+import { Footer, Join } from "../components/stickers/Closing";
+import { Hero } from "../components/stickers/Hero";
+import { Agencies, Laptop, Tickets } from "../components/stickers/Lower";
+import { Advent, Labels, PeelSection, Seals } from "../components/stickers/Middle";
+import { Sheet, Tapes } from "../components/stickers/Sheet";
+import { StickerMotion, WAIT_SCRIPT } from "../components/stickers/StickerMotion";
 import { currentAccount } from "../lib/next/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -67,32 +71,36 @@ function jsonLd(origin: string) {
   ];
 }
 
+/** The sticker-table marketing page. Signed-in visitors go straight to their sites. */
 export default async function Home() {
   if (await currentAccount()) redirect("/sites");
   const artBase = env.DELIVERY_ORIGIN;
   // JSON.stringify output is safe in a script tag once "<" is escaped.
   const ld = JSON.stringify(jsonLd(env.APP_ORIGIN)).replace(/</g, "\\u003c");
   return (
-    <div className="l-page">
+    // The wait class is added before hydration, so the wrapper allows that one difference.
+    <div className="s-page" suppressHydrationWarning>
+      {/* Runs before the hero paints, so its entrance never flashes. */}
+      <script dangerouslySetInnerHTML={{ __html: WAIT_SCRIPT }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
-      <a href="#main" className="l-skip">
+      <a href="#main" className="s-skip">
         Skip to content
       </a>
-      <Nav />
       <main id="main">
         <Hero artBase={artBase} />
-        <Platforms />
-        <Statement artBase={artBase} />
-        <Changes artBase={artBase} />
-        <Planner />
-        <Steps />
-        <Ornaments artBase={artBase} />
-        <Agencies />
-        <Guides />
-        <Faq />
+        <Tapes />
+        <Sheet artBase={artBase} />
+        <PeelSection artBase={artBase} />
+        <Advent artBase={artBase} />
+        <Labels />
+        <Seals />
+        <Laptop artBase={artBase} />
+        <Agencies artBase={artBase} />
+        <Tickets />
+        <Join />
       </main>
-      <Closing artBase={artBase} />
-      <Motion />
+      <Footer />
+      <StickerMotion />
     </div>
   );
 }

@@ -32,20 +32,6 @@ export const SITE = {
   ],
 } as const;
 
-export interface Season {
-  id: "plain" | "black-friday" | "christmas" | "new-year";
-  name: string;
-  dates: string;
-}
-
-/** The hero demo's calendar, in the order it plays. Dates are examples. */
-export const SEASONS: Season[] = [
-  { id: "plain", name: "Your site", dates: "Nov 20" },
-  { id: "black-friday", name: "Black Friday", dates: "Nov 27" },
-  { id: "christmas", name: "Christmas", dates: "Dec 1" },
-  { id: "new-year", name: "New Year", dates: "Dec 31" },
-];
-
 export const STEPS = [
   {
     title: "Paste one script tag",
@@ -58,29 +44,6 @@ export const STEPS = [
   {
     title: "Set the dates and publish",
     body: "The theme goes live on its start date and removes itself on its end date. Change your mind? The off switch takes it down within five minutes.",
-  },
-];
-
-export const CHANGES = [
-  {
-    id: "banner",
-    name: "Holiday banner and countdown",
-    body: "A sale banner at the top or bottom of every page, with a link and a countdown timer to Christmas, New Year or the end of your Black Friday sale.",
-  },
-  {
-    id: "effects",
-    name: "Snow, confetti and sparkle",
-    body: "Falling snow for Christmas, confetti for New Year, sparkle for anything else. Light enough for phones, and never in the way of a click.",
-  },
-  {
-    id: "ornaments",
-    name: "Ornaments on your site",
-    body: "Snow piled on your buttons, a Santa hat on your logo, string lights under your header, sale tags on product cards.",
-  },
-  {
-    id: "elements",
-    name: "Buttons, links and headings",
-    body: "Recolour buttons, links, headings, header, footer and page background, with rounded corners, borders, shadows and holiday patterns.",
   },
 ];
 

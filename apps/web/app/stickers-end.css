@@ -1,0 +1,315 @@
+/* The waitlist envelope on the mat, the cut line and the footer. */
+
+.s-join {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  max-width: 80rem;
+  margin: 0 auto;
+}
+.s-h2-mat {
+  color: #fff;
+}
+.s-join-lede {
+  margin: 1.4rem 0 0;
+  max-width: 30rem;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 1.1rem;
+}
+.s-join-burst {
+  width: 132px;
+  margin-top: 2rem;
+  rotate: -12deg;
+}
+.s-join-burst .s-burst-in {
+  font-size: 1.15rem;
+  max-width: 5ch;
+  line-height: 1.05;
+}
+
+/* The envelope */
+.s-envelope {
+  perspective: 1200px;
+}
+.s-env-body {
+  position: relative;
+  padding: 3.2rem clamp(1rem, 3vw, 2rem) clamp(1rem, 3vw, 2rem);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(-45deg, var(--s-berry) 0 14px, #fff 14px 28px, var(--s-mat) 28px 42px, #fff 42px 56px) border-box;
+  border: 9px solid transparent;
+  box-shadow: 0 30px 50px -20px rgb(0 0 0 / 0.5);
+  rotate: 1.5deg;
+}
+.s-env-body::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: #f7f4ee;
+}
+.s-flap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 3;
+  height: 46%;
+  background: #ece6da;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  transform: rotateX(180deg);
+  backface-visibility: visible;
+  pointer-events: none;
+}
+.s-envelope:not(.is-sent) .s-flap {
+  opacity: 0;
+}
+.s-stamp {
+  position: absolute;
+  right: 18px;
+  top: 14px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  gap: 0.1rem;
+  width: 64px;
+  height: 76px;
+  padding: 6px;
+  background: var(--s-pink);
+  color: var(--s-ink);
+  font: 700 0.58rem/1 var(--s-body);
+  rotate: 8deg;
+  /* Perforated edge. */
+  mask: radial-gradient(circle 4px at 4px 4px, transparent 98%, #000) -4px -4px / 9px 9px;
+}
+.s-envelope:not(.is-sent) .s-stamp {
+  opacity: 0;
+}
+.s-env-spark {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  z-index: 5;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+.s-env-spark-0 {
+  background: var(--s-butter);
+}
+.s-env-spark-1 {
+  background: var(--s-pink);
+}
+.s-env-spark-2 {
+  background: var(--s-ice);
+}
+.s-letter {
+  position: relative;
+  z-index: 2;
+  padding: 1.4rem;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(transparent 0 31px, rgb(33 64 176 / 0.12) 31px 32px),
+    #fff;
+  color: var(--s-ink);
+  box-shadow: 0 3px 10px rgb(15 20 48 / 0.12);
+}
+.s-form-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font: 600 1.05rem/1.2 var(--s-hand);
+}
+.s-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.s-input {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 2.5px solid var(--s-ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--s-ink);
+  font: inherit;
+}
+.s-input::placeholder {
+  color: #8a90a8;
+}
+.s-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.s-roles legend {
+  margin-bottom: 0.5rem;
+}
+.s-role input {
+  position: absolute;
+  opacity: 0;
+}
+.s-role span {
+  display: inline-block;
+  padding: 0.4rem 0.85rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    rotate 0.2s;
+}
+.s-role input:checked + span {
+  background: var(--s-butter);
+  rotate: -2deg;
+}
+.s-role input:focus-visible + span {
+  outline: 3px solid var(--s-mat);
+  outline-offset: 2px;
+}
+.s-trap {
+  position: absolute;
+  left: -9999px;
+}
+.s-form-note,
+.s-form-error {
+  margin: 1rem 0 0;
+  color: var(--s-ink-soft);
+  font-size: 0.88rem;
+}
+.s-form-error {
+  color: var(--s-berry);
+  font-weight: 700;
+}
+.s-done {
+  min-height: 9rem;
+  display: grid;
+  align-content: center;
+}
+.s-done p {
+  margin: 0;
+}
+.s-done-title {
+  margin-bottom: 0.4rem !important;
+  font: 860 1.5rem/1.15 var(--s-display);
+}
+.s-done-note {
+  color: var(--s-ink-soft);
+}
+
+/* Footer */
+.s-foot {
+  position: relative;
+  overflow: hidden;
+  padding: 2rem clamp(1.25rem, 5vw, 3rem) 1.5rem;
+  background: var(--s-paper);
+}
+.s-cutline {
+  position: relative;
+  height: 80px;
+  max-width: 90rem;
+  margin: 0 auto;
+}
+.s-cutline svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.s-cutline path {
+  fill: none;
+  stroke: var(--s-ink);
+  stroke-width: 2.5;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.s-scissors {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  color: var(--s-ink);
+}
+.s-scissors svg {
+  width: 100%;
+  height: 100%;
+}
+.s-foot-word-wrap {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: clamp(1.5rem, 4vw, 3rem) 0 clamp(1rem, 3vw, 2rem);
+}
+.s-foot-word {
+  display: inline-block;
+  padding: 0 0.12em 0.1em;
+  color: var(--s-berry);
+  font: 900 clamp(4.5rem, 19vw, 17rem) / 0.9 var(--s-display);
+  font-variation-settings:
+    "opsz" 144,
+    "SOFT" 100,
+    "WONK" 1;
+  letter-spacing: -0.04em;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  rotate: -3deg;
+}
+.s-foot-hint {
+  margin: 0.4rem 0 0;
+  color: var(--s-ink-soft);
+  font-size: 1.1rem;
+  rotate: -2deg;
+}
+.s-foot-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 90rem;
+  margin: 0 auto;
+  padding-top: 1.25rem;
+  border-top: 1.5px solid rgb(15 20 48 / 0.12);
+  color: var(--s-ink-soft);
+  font-size: 0.9rem;
+}
+.s-foot-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+.s-foot-nav a {
+  color: var(--s-ink);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 900px) {
+  .s-join {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 480px) {
+  .s-form-row {
+    flex-direction: column;
+  }
+  .s-input {
+    flex-basis: auto;
+  }
+  .s-stamp {
+    width: 50px;
+    height: 60px;
+  }
+}
