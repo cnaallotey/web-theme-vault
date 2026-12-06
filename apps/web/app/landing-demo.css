@@ -1,0 +1,330 @@
+/* Landing page: the hero demo shop, its ornaments and the season picker under it. */
+
+/* Hero demo: a made-up shop in a frosted shell, the way a product shot sits on a page. */
+.l-demo {
+  position: relative;
+  padding: 10px;
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.34));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 2px 4px rgba(14, 20, 23, 0.04), 0 24px 48px -16px rgba(14, 20, 23, 0.16), 0 60px 120px -40px rgba(14, 20, 23, 0.22);
+  backdrop-filter: blur(22px) saturate(1.25);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+}
+.l-demo-frame {
+  container-type: inline-size;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(14, 20, 23, 0.06), 0 1px 3px rgba(14, 20, 23, 0.06);
+}
+.l-demo-chrome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 11px 14px;
+  background: linear-gradient(180deg, #f6f7f7, #eef0f1);
+  border-bottom: 1px solid rgba(14, 20, 23, 0.06);
+}
+.l-demo-chrome i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d5dadd;
+  box-shadow: inset 0 0 0 0.5px rgba(14, 20, 23, 0.08);
+}
+.l-demo-chrome span {
+  margin: 0 auto;
+  width: min(50%, 300px);
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--slate);
+  background: #fff;
+  border-radius: 7px;
+  padding: 3px 10px;
+  box-shadow: inset 0 0 0 1px rgba(14, 20, 23, 0.06);
+}
+.l-m-page {
+  position: relative;
+  height: clamp(320px, 60cqw, 540px);
+  overflow: hidden;
+  background: var(--m-page);
+  font-size: clamp(10px, 2.05cqw, 14px);
+  transition: background-color 0.6s;
+}
+.l-m-header {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.2em 1.6em;
+  background: var(--m-header);
+  color: var(--m-header-fg);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  transition: background-color 0.6s, color 0.6s;
+}
+.l-m-logo {
+  position: relative;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 1.25em;
+}
+.l-m-nav {
+  display: flex;
+  gap: 1.4em;
+  font-size: 0.95em;
+}
+.l-m-hero {
+  padding: 2.2em 1.6em 1.4em;
+  display: grid;
+  gap: 0.6em;
+  justify-items: start;
+}
+.l-m-title {
+  position: relative;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 2em;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--m-title);
+  transition: color 0.6s;
+}
+.l-m-sub {
+  color: #6b7280;
+}
+.l-m-btn {
+  position: relative;
+  display: inline-block;
+  margin-top: 0.4em;
+  padding: 0.7em 1.3em;
+  background: var(--m-btn);
+  color: var(--m-btn-fg);
+  border-radius: var(--m-radius);
+  font-weight: 600;
+  transition: background-color 0.6s, color 0.6s, border-radius 0.6s;
+}
+.l-m-btn-sm {
+  padding: 0.45em 0.9em;
+  font-size: 0.85em;
+}
+.l-m-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1em;
+  padding: 0.8em 1.6em;
+}
+.l-m-card {
+  position: relative;
+  display: grid;
+  gap: 0.25em;
+  justify-items: start;
+  padding: 0.7em;
+  border-radius: 10px;
+  background: var(--m-card);
+  transition: background-color 0.6s;
+}
+.l-m-img {
+  position: relative;
+  width: 100%;
+  height: 5.5em;
+  border-radius: 7px;
+  display: block;
+}
+.l-m-candle {
+  position: absolute;
+  left: 50%;
+  bottom: 0.9em;
+  width: 2.2em;
+  height: 2.6em;
+  margin-left: -1.1em;
+  border-radius: 0.4em 0.4em 0.3em 0.3em;
+  background: rgba(255, 255, 255, 0.85);
+}
+.l-m-candle::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -0.9em;
+  width: 0.5em;
+  height: 0.8em;
+  margin-left: -0.25em;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: #f59e0b;
+}
+.l-m-price {
+  color: #6b7280;
+  font-size: 0.9em;
+}
+.l-m-fx {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+.l-m-fx i {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.45);
+}
+.l-m-confetti i {
+  width: 5px;
+  height: 10px;
+  border-radius: 1px;
+  box-shadow: none;
+}
+.l-m-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  gap: 1.2em;
+  flex-wrap: wrap;
+  padding: 0.8em 1em;
+  font-weight: 600;
+  transform: translateY(120%);
+}
+.l-m-count b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ornaments placed on the demo shop. Hidden until their season. */
+.l-o {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+}
+.l-o > .l-art {
+  position: absolute;
+  inset: 0;
+}
+.l-o-hat {
+  left: -0.85em;
+  top: -1.15em;
+  width: 1.9em;
+  height: 1.6em;
+}
+.l-o-hat .l-art {
+  transform: rotate(-20deg);
+}
+.l-o-party {
+  left: -0.6em;
+  top: -1.45em;
+  width: 1.2em;
+  height: 1.5em;
+}
+.l-o-party .l-art {
+  transform: rotate(-15deg);
+}
+.l-o-lights {
+  left: 0;
+  right: 0;
+  bottom: -1.2em;
+  height: 1.3em;
+}
+.l-o-holly {
+  right: -1.5em;
+  top: -0.65em;
+  width: 1.5em;
+  height: 1.15em;
+}
+.l-o-firework {
+  right: -1.9em;
+  top: -1.2em;
+  width: 2em;
+  height: 2em;
+}
+.l-o-snow {
+  left: 4px;
+  right: 4px;
+  top: -0.7em;
+  height: 1.15em;
+}
+.l-o-star {
+  right: -0.65em;
+  top: -0.75em;
+  width: 1.4em;
+  height: 1.4em;
+}
+.l-o-tag {
+  right: -0.7em;
+  top: -0.9em;
+  width: 3.2em;
+  height: 2.3em;
+}
+.l-o-tag .l-art {
+  transform: rotate(12deg);
+}
+
+/* Demo calendar: a segmented control under the shop. */
+.l-cal {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+  padding: 4px;
+  border-radius: 18px;
+  background: rgba(14, 20, 23, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(14, 20, 23, 0.04);
+}
+@media (max-width: 560px) {
+  .l-cal {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.l-cal-stop {
+  font: inherit;
+  text-align: left;
+  padding: 0.55rem 0.8rem 0.6rem;
+  border-radius: 14px;
+  border: 0;
+  background: transparent;
+  color: var(--slate);
+  cursor: pointer;
+  transition: background 0.3s, color 0.3s, box-shadow 0.3s;
+}
+.l-cal-stop:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+.l-cal-stop[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(14, 20, 23, 0.06), 0 4px 12px -4px rgba(14, 20, 23, 0.1);
+}
+.l-cal-date {
+  display: block;
+  font-family: var(--display);
+  font-weight: 520;
+  letter-spacing: -0.02em;
+  font-size: 0.98rem;
+  font-variant-numeric: tabular-nums;
+}
+.l-cal-name {
+  display: block;
+  font-size: 0.78rem;
+}
+.l-cal-track {
+  display: block;
+  height: 2px;
+  margin-top: 0.45rem;
+  background: rgba(14, 20, 23, 0.07);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.l-cal-fill {
+  display: block;
+  height: 100%;
+  background: var(--pine);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.l-cal-stop[aria-pressed="true"] .l-cal-fill {
+  transform: scaleX(1);
+}

@@ -10,4 +10,5 @@ export * from "./mailer";
 export * from "./previews";
 export * from "./sites";
 export * from "./themes";
+export * from "./waitlist";
 export type * from "./types";

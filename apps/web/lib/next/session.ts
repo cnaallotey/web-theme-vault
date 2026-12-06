@@ -28,10 +28,10 @@ export async function requireAccount(): Promise<Session> {
   return session;
 }
 
-/** Rejects changes that did not come from a dashboard page (defence in depth over SameSite). */
+/** Rejects changes that did not come from one of our own pages (defence in depth over SameSite). */
 export async function assertSameOrigin(): Promise<void> {
   const origin = (await headers()).get("origin");
-  if (origin !== env.APP_ORIGIN) throw new AppError("invalid", "This request did not come from the dashboard.");
+  if (origin !== env.APP_ORIGIN) throw new AppError("invalid", "This form was sent from another site. Reload this page and try again.");
 }
 
 export async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
