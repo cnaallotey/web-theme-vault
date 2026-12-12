@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-/** Search engines may index the landing page; the signed-in app and previews stay out. */
+/** Search engines may index the landing page and the help centre (Dec 12); the signed-in app, previews and token links stay out. */
 export function GET() {
   const body = [
     "User-agent: *",
@@ -14,6 +14,9 @@ export function GET() {
     "Disallow: /signin",
     "Disallow: /signup",
     "Disallow: /api",
+    // Pages added since Dec 7, and the token pages (approval links, invitations), stay out too.
+    ...["/groups", "/planner", "/reports", "/clients", "/team", "/activity", "/files", "/client", "/approve", "/join", "/shopify", "/billing"].map((p) => `Disallow: ${p}`),
+    "Allow: /help",
     "",
     `Sitemap: ${env.APP_ORIGIN}/sitemap.xml`,
     "",

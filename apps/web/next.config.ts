@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Uploaded files can be up to 1 MB (UPLOAD_LIMITS); the form around them needs a little more.
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   async headers() {
     return [
       {

@@ -12,7 +12,16 @@ export default defineProject({
         compatibilityFlags: ["nodejs_compat"],
         d1Databases: ["DB"],
         kvNamespaces: ["CONFIG_KV"],
-        bindings: { TEST_MIGRATIONS: await readD1Migrations(join(import.meta.dirname, "../../migrations")) },
+        r2Buckets: ["ARTWORK"],
+        bindings: {
+          TEST_MIGRATIONS: await readD1Migrations(join(import.meta.dirname, "../../migrations")),
+          // DELIVERY_ORIGIN as in wrangler.jsonc "vars", for branded email logos (Dec 12).
+          DELIVERY_ORIGIN: "https://cdn.example.test",
+          // Test-only keys for the Shopify app routes (Dec 12).
+          APP_ORIGIN: "https://app.example.test",
+          SHOPIFY_API_KEY: "test-shopify-key",
+          SHOPIFY_API_SECRET: "test-shopify-secret",
+        },
       },
     })),
   ],

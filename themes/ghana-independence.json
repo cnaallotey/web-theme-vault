@@ -1,0 +1,105 @@
+{
+  "id": "ghana-independence",
+  "name": "Ghana Independence Day",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. 6 March every year, so yearly repeat suits it.",
+  "document": {
+    "accent": "#006b3f",
+    "banner": {
+      "text": "Happy Independence Day, Ghana! Celebrate with us.",
+      "position": "top",
+      "background": "#006b3f",
+      "color": "#ffffff",
+      "icon": "placeholder/ghana-independence/flag.svg",
+      "link": {
+        "url": "https://example.com/celebrate",
+        "label": "Shop the celebration"
+      }
+    },
+    "particles": {
+      "kind": "confetti",
+      "density": "low",
+      "colors": [
+        "#ce1126",
+        "#fcd116",
+        "#006b3f"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#ce1126",
+          "color": "#ffffff",
+          "borderColor": "#ce1126",
+          "hoverBackground": "#006b3f",
+          "borderRadius": 8
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#006b3f",
+          "hoverColor": "#ce1126"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#006b3f"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#006b3f",
+          "color": "#ffffff"
+        }
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#111827",
+          "color": "#fcd116"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "ghana-flag",
+        "target": "logo",
+        "anchor": "top-right",
+        "size": 36,
+        "motion": "sway"
+      },
+      {
+        "art": "kente",
+        "target": "header",
+        "anchor": "bottom",
+        "size": 12
+      },
+      {
+        "art": "star",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 24,
+        "colors": [
+          "#111827",
+          "#000000",
+          "#fcd116"
+        ]
+      },
+      {
+        "art": "bunting",
+        "target": "footer",
+        "anchor": "top",
+        "size": 20,
+        "colors": [
+          "#64748b",
+          "#ce1126",
+          "#fcd116",
+          "#006b3f"
+        ]
+      }
+    ]
+  }
+}

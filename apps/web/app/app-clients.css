@@ -1,0 +1,401 @@
+/* Client workspaces and approvals (Dec 7). */
+
+.a-card-help {
+  max-width: 44rem;
+  margin: 0 0 1rem;
+  color: var(--s-ink-soft);
+  font-size: 0.9rem;
+}
+.a-clients,
+.a-client-sites {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  list-style: none;
+}
+.a-client {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.85rem 0;
+  border-top: 1.5px solid var(--a-line);
+  color: inherit;
+  text-decoration: none;
+}
+.a-client:hover .a-client-name,
+.a-client:focus-visible .a-client-name {
+  text-decoration: underline;
+}
+.a-client-name {
+  color: var(--s-ink);
+  font-weight: 700;
+}
+.a-client-sites li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0;
+  border-top: 1.5px solid var(--a-line);
+}
+.a-row-form .a-actions {
+  margin: 0;
+}
+.a-danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1.5px dashed var(--a-line);
+}
+.a-danger-zone p {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--s-ink-soft);
+  font-size: 0.9rem;
+}
+.a-danger-zone .a-actions {
+  margin: 0;
+}
+
+/* Where a campaign stands with the client: a sticker in the card's corner. */
+.a-approval-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border: 1.5px solid var(--s-ink);
+  border-radius: 999px;
+  background: var(--s-paper);
+  color: var(--s-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.a-approval-badge[data-state="approved"] {
+  background: var(--s-pine);
+  border-color: var(--s-pine);
+  color: #fff;
+}
+.a-approval-badge[data-state="changes"] {
+  background: var(--s-berry);
+  border-color: var(--s-berry);
+  color: #fff;
+}
+.a-approval-badge[data-state="changed"] {
+  background: var(--s-butter);
+}
+.a-approval-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.a-approval-link p {
+  margin: 0;
+}
+
+.a-decisions {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.a-decision {
+  padding: 0.75rem 0 0.75rem 0.9rem;
+  border-top: 1.5px solid var(--a-line);
+  border-left: 4px solid var(--s-paper-2);
+}
+.a-decision[data-decision="approved"] {
+  border-left-color: var(--s-pine);
+}
+.a-decision[data-decision="changes"] {
+  border-left-color: var(--s-berry);
+}
+.a-decision-head {
+  margin: 0;
+}
+.a-decision-note {
+  max-width: 40rem;
+  margin: 0.35rem 0 0;
+  white-space: pre-line;
+}
+
+.a-decide {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+}
+.a-decide-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.a-decide-choice legend {
+  margin-bottom: 0.4rem;
+  font-weight: 650;
+}
+.a-decide-choice label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.a-decide .a-actions {
+  margin: 0;
+}
+
+.a-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+}
+.a-facts dt {
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.a-facts dd {
+  margin: 0.2rem 0 0;
+  color: var(--s-ink);
+}
+
+.a-client-site + .a-client-site {
+  margin-top: 1.5rem;
+}
+.a-client-site-name {
+  margin: 0 0 0.6rem;
+  font-family: var(--s-display);
+  font-size: 1.15rem;
+}
+
+/* Team and activity (Dec 11). */
+
+.a-role-note {
+  max-width: 40rem;
+  margin: 0.5rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px dashed var(--a-line);
+  border-radius: 6px;
+  color: var(--s-ink-soft);
+  font-size: 0.9rem;
+}
+
+.a-team li {
+  flex-wrap: wrap;
+}
+.a-team-who {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 14rem;
+}
+.a-team-who small {
+  color: var(--s-ink-soft);
+}
+.a-team-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.a-team-tools form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.a-team-tools .a-actions {
+  margin: 0;
+}
+.a-team-tools select {
+  width: auto;
+}
+.a-roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0;
+}
+.a-roles dt {
+  font-weight: 700;
+}
+.a-roles dd {
+  margin: 0.15rem 0 0;
+  color: var(--s-ink-soft);
+  font-size: 0.9rem;
+}
+
+/* The activity log: a ledger, one line per change, coloured by what it touched. */
+.a-acts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-act {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 1rem;
+  padding: 0.65rem 0 0.65rem 0.9rem;
+  border-top: 1.5px solid var(--a-line);
+  border-left: 4px solid var(--s-paper-2);
+}
+.a-act[data-kind="campaign"] {
+  border-left-color: var(--s-pine);
+}
+.a-act[data-kind="approval"] {
+  border-left-color: var(--s-berry);
+}
+.a-act[data-kind="team"] {
+  border-left-color: var(--s-butter);
+}
+.a-act-line {
+  margin: 0;
+}
+.a-act-who {
+  font-weight: 650;
+}
+.a-act-when {
+  color: var(--s-ink-soft);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.a-act-note {
+  grid-column: 1;
+  max-width: 40rem;
+  margin: 0.2rem 0 0;
+  white-space: pre-line;
+}
+@media (max-width: 40rem) {
+  .a-act {
+    grid-template-columns: 1fr;
+  }
+}
+.a-act-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.a-act-filter select {
+  width: auto;
+}
+.a-more {
+  display: flex;
+  gap: 1.25rem;
+  margin: 1rem 0 0;
+}
+.a-subhead {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+/* White label (Dec 12): the agency's colour on the header bar and main buttons, and its logo on a white label. */
+.a-branded-colour .a-bar {
+  background-color: var(--brand);
+  color: var(--brand-on);
+}
+.a-branded-colour .a-bar .a-logo,
+.a-branded-colour .a-bar .a-help-link {
+  color: var(--brand-on);
+}
+.a-branded-colour .a-bar .a-signout {
+  border-color: color-mix(in srgb, var(--brand-on) 70%, transparent);
+  color: var(--brand-on);
+}
+.a-branded-colour .a-bar .a-signout:hover {
+  background: var(--brand-on);
+  color: var(--brand);
+}
+.a-branded-colour .a-btn-primary {
+  background: var(--brand);
+  color: var(--brand-on);
+}
+.a-branded .a-logo {
+  overflow-wrap: anywhere;
+}
+.a-brand-logo {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 2.4rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 10px;
+  background: #fff;
+}
+.a-brand-logo img {
+  display: block;
+  width: auto;
+  height: 1.9rem;
+  max-width: 8rem;
+  object-fit: contain;
+}
+.a-brand-foot {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2rem) 3rem;
+  color: var(--s-ink-soft);
+  font-size: 0.9rem;
+}
+.a-brand-foot p {
+  margin: 0;
+}
+.a-brand-foot a {
+  color: inherit;
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+/* The brand form's preview: a small copy of the client pages' header and a main button. */
+.a-brand-preview {
+  overflow: hidden;
+  border: 1.5px solid var(--a-line);
+  border-radius: 14px;
+}
+.a-brand-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  background: var(--s-mat);
+  color: #fff;
+}
+.a-brand-preview-bar strong {
+  font: 860 1.2rem/1.1 var(--s-display);
+  overflow-wrap: anywhere;
+}
+.a-brand-preview-help {
+  margin-left: auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.a-brand-preview-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.9rem;
+  background: var(--s-paper);
+  color: var(--s-ink-soft);
+}
+.a-brand-preview-button {
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--s-mat);
+  color: #fff;
+  font-weight: 700;
+}
+.a-brand-colour {
+  width: 4rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 2px solid var(--s-ink);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}

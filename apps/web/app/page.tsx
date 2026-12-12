@@ -1,19 +1,26 @@
-import "@fontsource-variable/bricolage-grotesque/opsz.css";
+import "@fontsource-variable/fraunces/full.css";
 import "@fontsource-variable/figtree";
-import "./landing.css";
-import "./landing-demo.css";
-import "./landing-sections.css";
-import "./landing-planner.css";
-import "./landing-bottom.css";
-import "./landing-night.css";
+import "@fontsource-variable/shantell-sans";
+import "./stickers-base.css";
+import "./stickers-hero.css";
+import "./stickers-site.css";
+import "./stickers-sheet.css";
+import "./stickers-middle.css";
+import "./stickers-lower.css";
+import "./stickers-end.css";
+import "./stickers-try.css";
 import { env } from "cloudflare:workers";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Agencies, Closing, Faq, Guides, Ornaments } from "../components/landing/BottomSections";
 import { FAQ, SITE } from "../components/landing/content";
-import { Motion } from "../components/landing/Motion";
-import { Changes, Planner, Steps } from "../components/landing/MidSections";
-import { Hero, Nav, Platforms, Statement } from "../components/landing/TopSections";
+import { Footer, Join } from "../components/stickers/Closing";
+import { Hero } from "../components/stickers/Hero";
+import { Agencies, Laptop, Tickets } from "../components/stickers/Lower";
+import { Advent, Labels, PeelSection, Seals } from "../components/stickers/Middle";
+import { Sheet, Tapes } from "../components/stickers/Sheet";
+import { StickerMotion, WAIT_SCRIPT } from "../components/stickers/StickerMotion";
+import { Tryout } from "../components/stickers/Tryout";
+import { ensureTryout, listTryoutThemes } from "../lib/server";
 import { currentAccount } from "../lib/next/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,7 +56,9 @@ function jsonLd(origin: string) {
       operatingSystem: "Any website that allows a script tag",
       description: SITE.description,
       featureList: [
-        "Christmas, New Year and Black Friday website themes",
+        "Christmas, Halloween, Eid, Valentine's, Black Friday and other holiday website themes",
+        "Campaigns that come back every year",
+        "Try any theme on the landing page itself",
         "Holiday banner with countdown timer",
         "Snow, confetti and sparkle effects",
         "Website ornaments such as snow on buttons and a Santa hat on the logo",
@@ -67,32 +76,41 @@ function jsonLd(origin: string) {
   ];
 }
 
-export default async function Home() {
+/** The sticker-table marketing page. Signed-in visitors go straight to their sites. */
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (await currentAccount()) redirect("/sites");
   const artBase = env.DELIVERY_ORIGIN;
+  // ?try=<theme>: this page wears a built-in theme through the real script (see lib/server/tryout.ts).
+  const [themes, trySite] = await Promise.all([listTryoutThemes(env), ensureTryout(env, (await searchParams).try)]);
+  const trying = trySite ? trySite.slice("tryout-".length) : null;
   // JSON.stringify output is safe in a script tag once "<" is escaped.
   const ld = JSON.stringify(jsonLd(env.APP_ORIGIN)).replace(/</g, "\\u003c");
   return (
-    <div className="l-page">
+    // The wait class is added before hydration, so the wrapper allows that one difference.
+    <div className="s-page" suppressHydrationWarning>
+      {/* Runs before the hero paints, so its entrance never flashes. */}
+      <script dangerouslySetInnerHTML={{ __html: WAIT_SCRIPT }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
-      <a href="#main" className="l-skip">
+      {trySite && <script async src={`${artBase}/theme.js`} data-site={trySite} />}
+      <a href="#main" className="s-skip">
         Skip to content
       </a>
-      <Nav />
       <main id="main">
         <Hero artBase={artBase} />
-        <Platforms />
-        <Statement artBase={artBase} />
-        <Changes artBase={artBase} />
-        <Planner />
-        <Steps />
-        <Ornaments artBase={artBase} />
-        <Agencies />
-        <Guides />
-        <Faq />
+        <Tapes />
+        <Tryout themes={themes} active={trying} artBase={artBase} />
+        <Sheet artBase={artBase} />
+        <PeelSection artBase={artBase} />
+        <Advent artBase={artBase} />
+        <Labels />
+        <Seals />
+        <Laptop artBase={artBase} />
+        <Agencies artBase={artBase} />
+        <Tickets />
+        <Join />
       </main>
-      <Closing artBase={artBase} />
-      <Motion />
+      <Footer />
+      <StickerMotion />
     </div>
   );
 }

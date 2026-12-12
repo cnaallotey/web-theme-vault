@@ -1,0 +1,99 @@
+{
+  "id": "eid",
+  "name": "Eid",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. Eid al-Fitr and Eid al-Adha move each year, so set new campaign dates each year rather than repeating.",
+  "document": {
+    "accent": "#0f766e",
+    "banner": {
+      "text": "Eid Mubarak! Celebrate with our festive collection.",
+      "position": "top",
+      "background": "#134e4a",
+      "color": "#fde68a",
+      "icon": "placeholder/eid/crescent.svg",
+      "link": {
+        "url": "https://example.com/eid",
+        "label": "Shop the collection"
+      }
+    },
+    "particles": {
+      "kind": "stars",
+      "density": "low",
+      "speed": "slow",
+      "colors": [
+        "#fde68a",
+        "#facc15"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#0f766e",
+          "color": "#ffffff",
+          "borderColor": "#ca8a04",
+          "hoverBackground": "#134e4a",
+          "borderRadius": 10,
+          "borderWidth": 2,
+          "borderStyle": "solid"
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#0f766e",
+          "hoverColor": "#134e4a"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#134e4a"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#134e4a",
+          "color": "#ffffff"
+        },
+        "decoration": "sparkle"
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#042f2e",
+          "color": "#fde68a"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "crescent",
+        "target": "logo",
+        "anchor": "top-right",
+        "size": 30,
+        "rotate": -10,
+        "motion": "float"
+      },
+      {
+        "art": "lantern",
+        "target": "header",
+        "anchor": "bottom",
+        "size": 30,
+        "motion": "sway"
+      },
+      {
+        "art": "star",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 24,
+        "motion": "twinkle",
+        "colors": [
+          "#fde68a",
+          "#facc15",
+          "#ffffff"
+        ]
+      }
+    ]
+  }
+}

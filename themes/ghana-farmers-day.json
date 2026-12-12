@@ -1,0 +1,90 @@
+{
+  "id": "ghana-farmers-day",
+  "name": "Ghana Farmers' Day",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. The first Friday of December, which moves, so set new campaign dates each year rather than repeating.",
+  "document": {
+    "accent": "#15803d",
+    "banner": {
+      "text": "Happy Farmers' Day! Thank you to every farmer.",
+      "position": "top",
+      "background": "#14532d",
+      "color": "#fef3c7",
+      "icon": "placeholder/ghana-farmers-day/cocoa.svg",
+      "link": {
+        "url": "https://example.com/farmers-day",
+        "label": "Shop local"
+      }
+    },
+    "particles": {
+      "kind": "leaves",
+      "density": "low",
+      "colors": [
+        "#65a30d",
+        "#ca8a04",
+        "#15803d"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#15803d",
+          "color": "#ffffff",
+          "borderColor": "#15803d",
+          "hoverBackground": "#14532d",
+          "borderRadius": 10
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#15803d",
+          "hoverColor": "#14532d"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#14532d"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#f7fee7",
+          "color": "#14532d"
+        }
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#14532d",
+          "color": "#fef3c7"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "kente",
+        "target": "header",
+        "anchor": "bottom",
+        "size": 12
+      },
+      {
+        "art": "cocoa-pod",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 28,
+        "rotate": 15
+      },
+      {
+        "art": "cocoa-pod",
+        "target": "product-cards",
+        "anchor": "top-right",
+        "size": 30,
+        "rotate": 15,
+        "flip": true
+      }
+    ]
+  }
+}

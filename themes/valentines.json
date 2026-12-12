@@ -1,0 +1,99 @@
+{
+  "id": "valentines",
+  "name": "Valentine's Day",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. 14 February every year, so yearly repeat suits it.",
+  "document": {
+    "accent": "#e11d48",
+    "banner": {
+      "text": "Happy Valentine's Day! Gifts for the ones you love.",
+      "position": "top",
+      "background": "#881337",
+      "color": "#ffffff",
+      "icon": "placeholder/valentines/heart.svg",
+      "pattern": "dots",
+      "link": {
+        "url": "https://example.com/gifts",
+        "label": "Shop gifts"
+      }
+    },
+    "particles": {
+      "kind": "petals",
+      "density": "low",
+      "colors": [
+        "#fda4af",
+        "#fb7185",
+        "#fecdd3"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#be123c",
+          "color": "#ffffff",
+          "borderColor": "#be123c",
+          "hoverBackground": "#881337",
+          "borderRadius": 24,
+          "shadow": "soft"
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#be123c",
+          "hoverColor": "#881337"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#881337"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#fff1f2",
+          "color": "#881337",
+          "decorationColor": "#fecdd3"
+        },
+        "decoration": "polka"
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#881337",
+          "color": "#ffe4e6"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "heart",
+        "target": "logo",
+        "anchor": "top-right",
+        "size": 26,
+        "motion": "pulse"
+      },
+      {
+        "art": "rose",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 34,
+        "rotate": 15
+      },
+      {
+        "art": "bow",
+        "target": "primary-button",
+        "anchor": "top",
+        "size": 30,
+        "colors": [
+          "#e11d48",
+          "#9f1239",
+          "#be123c",
+          "#fecdd3"
+        ]
+      }
+    ]
+  }
+}

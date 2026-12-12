@@ -6,6 +6,8 @@ interface __BaseEnv_Env {
 	ARTWORK: R2Bucket;
 	DB: D1Database;
 	PING_LIMITER: RateLimit;
+	EVENT_LIMITER: RateLimit;
+	VIEW_LIMITER: RateLimit;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
@@ -16,6 +18,8 @@ declare namespace Cloudflare {
 		ARTWORK: R2Bucket;
 		DB: D1Database;
 		PING_LIMITER: RateLimit;
+		EVENT_LIMITER: RateLimit;
+		VIEW_LIMITER: RateLimit;
 	}
 	interface Env extends __BaseEnv_Env {}
 }

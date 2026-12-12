@@ -6,20 +6,18 @@ import { signUpAction } from "../actions";
 export default function SignUpPage() {
   return (
     <>
-      <h1 className="text-2xl font-semibold">Create an account</h1>
-      <ActionForm action={signUpAction} submit="Email me a sign-up link">
+      <h1 className="a-auth-title">Get your own sheet.</h1>
+      <p className="a-auth-lede">One account holds all your sites and every season you plan for them.</p>
+      <ActionForm action={signUpAction} submit="Email me a sign-up link" className="a-auth-form">
         <Field label="Agency or shop name">
-          <input name="accountName" required maxLength={80} autoComplete="organization" className={inputClass} />
+          <input name="accountName" required maxLength={80} autoComplete="organization" className={inputClass} placeholder="Fern & Co" />
         </Field>
         <Field label="Email">
-          <input name="email" type="email" required autoComplete="email" className={inputClass} />
+          <input name="email" type="email" required autoComplete="email" className={inputClass} placeholder="you@yourstore.com" />
         </Field>
       </ActionForm>
-      <p className="text-sm text-slate-600">
-        Already have an account?{" "}
-        <Link className="font-medium underline" href="/signin">
-          Sign in
-        </Link>
+      <p className="a-auth-switch">
+        Already have an account? <Link href="/signin">Sign in</Link>
       </p>
     </>
   );

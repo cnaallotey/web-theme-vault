@@ -1,6 +1,9 @@
 import {
   BANNER_ALIGNS,
+  BANNER_LAYOUTS,
+  BANNER_PATTERNS,
   BANNER_POSITIONS,
+  BANNER_SHADOWS,
   BORDER_STYLES,
   COUNTDOWN_ENDS,
   COUNTDOWN_STYLES,
@@ -8,13 +11,27 @@ import {
   CONFIG_VERSION,
   DECORATIONS,
   DENSITIES,
+  DEVICES,
+  DIRECTIONS,
   ELEMENT_TARGETS,
+  ENTRANCES,
+  FILTERS,
+  FONT_WEIGHTS,
+  HOVER_EFFECTS,
   LIMITS,
+  LINK_STYLES,
   PARTICLE_AREAS,
   PARTICLE_KINDS,
+  PHONE_EFFECTS,
+  POPUP_FREQUENCIES,
+  POPUP_POSITIONS,
+  POPUP_TRIGGERS,
   SHADOWS,
   SIZES,
   SPEEDS,
+  TEXT_TRANSFORMS,
+  UNDERLINES,
+  UNIT_LABELS,
   WINDS,
   type Banner,
   type Campaign,
@@ -22,22 +39,28 @@ import {
   type ElementRule,
   type ElementStyle,
   type Particles,
+  type Popup,
+  type Promo,
   type SiteConfig,
   type ThemeDocument,
 } from "./schema";
 import {
   ANCHORS,
   MATCHES,
+  MOTION_SPEEDS,
   MOTIONS,
-  ORNAMENT_ART,
   ORNAMENT_ART_IDS,
+  artLayerCount,
+  isEdgeArt,
   ORNAMENT_LIMITS,
   ORNAMENT_TARGETS,
   SIZE_UNITS,
   isCustomSelector,
   type Ornament,
-  type OrnamentArt,
 } from "./ornaments";
+import { isFontRef } from "./fonts";
+import { isUploadImageKey } from "./uploads";
+import { campaignsOverlap, repeatLengthOk, REPEAT_MAX_DAYS } from "./schedule";
 import { isValidSiteId } from "./site";
 
 /**
@@ -89,6 +112,8 @@ export const isAssetKey = (x: unknown): x is string =>
   typeof x === "string" && x.length <= LIMITS.assetKey && ASSET_KEY.test(x);
 
 const CAMPAIGN_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const FONT_MSG = "must be a listed font or one of your uploaded fonts";
+const PICTURE_MSG = "must be one of your uploaded pictures";
 const EXCLUDE_PATH = /^\/[A-Za-z0-9\-._~/%]*$/;
 export const isExcludePath = (x: unknown): x is string =>
   typeof x === "string" && x.length <= LIMITS.excludePathLength && EXCLUDE_PATH.test(x);
@@ -99,7 +124,7 @@ const oneOf = <T extends string>(list: readonly T[], x: unknown): x is T =>
 const intIn = (x: unknown, min: number, max: number): x is number =>
   typeof x === "number" && Number.isInteger(x) && x >= min && x <= max;
 
-class Errors {
+export class Errors {
   list: string[] = [];
   add(path: string, message: string): void {
     this.list.push(`${path}: ${message}`);
@@ -123,33 +148,31 @@ const listOf = (max: number, item: (v: unknown) => boolean) => (v: unknown) => A
 const isBool = (v: unknown) => typeof v === "boolean";
 const enumMsg = (list: readonly string[]) => `must be one of ${list.join(", ")}`;
 
+const COLOR_MSG = "must be a hex colour like #c62828";
+const STYLE_COLORS = ["background", "color", "borderColor", "hoverBackground", "hoverColor", "hoverBorderColor", "focusColor", "shadowColor", "decorationColor", "underlineColor"] as const;
+
 function validateStyle(x: unknown, path: string, e: Errors): ElementStyle {
   const out: ElementStyle = {};
   if (!isObject(x)) {
     e.add(path, "must be an object");
     return out;
   }
-  for (const key of ["background", "color", "borderColor", "hoverBackground", "hoverColor"] as const) {
-    if (x[key] === undefined) continue;
-    if (isColor(x[key])) out[key] = x[key];
-    else e.add(`${path}.${key}`, "must be a hex colour like #c62828");
-  }
-  if (x.borderRadius !== undefined) {
-    if (intIn(x.borderRadius, 0, LIMITS.borderRadius)) out.borderRadius = x.borderRadius;
-    else e.add(`${path}.borderRadius`, `must be a whole number from 0 to ${LIMITS.borderRadius}`);
-  }
-  if (x.borderWidth !== undefined) {
-    if (intIn(x.borderWidth, 0, LIMITS.borderWidth)) out.borderWidth = x.borderWidth;
-    else e.add(`${path}.borderWidth`, `must be a whole number from 0 to ${LIMITS.borderWidth}`);
-  }
-  if (x.borderStyle !== undefined) {
-    if (oneOf(BORDER_STYLES, x.borderStyle)) out.borderStyle = x.borderStyle;
-    else e.add(`${path}.borderStyle`, `must be one of ${BORDER_STYLES.join(", ")}`);
-  }
-  if (x.shadow !== undefined) {
-    if (oneOf(SHADOWS, x.shadow)) out.shadow = x.shadow;
-    else e.add(`${path}.shadow`, `must be one of ${SHADOWS.join(", ")}`);
-  }
+  const whole = (max: number): [(v: unknown) => boolean, string] => [(v) => intIn(v, 0, max), `must be a whole number from 0 to ${max}`];
+  const word = (list: readonly string[]): [(v: unknown) => boolean, string] => [(v) => oneOf(list, v), enumMsg(list)];
+  optional(x, out, path, e, [
+    ...STYLE_COLORS.map((k): [string, (v: unknown) => boolean, string] => [k, isColor, COLOR_MSG]),
+    ["borderRadius", ...whole(LIMITS.borderRadius)],
+    ["borderWidth", ...whole(LIMITS.borderWidth)],
+    ["letterSpacing", ...whole(LIMITS.letterSpacing)],
+    ["borderStyle", ...word(BORDER_STYLES)],
+    ["shadow", ...word(SHADOWS)],
+    ["fontWeight", ...word(FONT_WEIGHTS)],
+    ["textTransform", ...word(TEXT_TRANSFORMS)],
+    ["underline", ...word(UNDERLINES)],
+    ["hover", ...word(HOVER_EFFECTS)],
+    ["filter", ...word(FILTERS)],
+    ["font", isFontRef, FONT_MSG],
+  ]);
   return out;
 }
 
@@ -164,9 +187,17 @@ function validateRules(x: unknown, path: string, e: Errors): ElementRule[] {
     const p = `${path}[${i}]`;
     if (!isObject(r)) return e.add(p, "must be an object");
     if (!oneOf(ELEMENT_TARGETS, r.target)) return e.add(`${p}.target`, `must be one of ${ELEMENT_TARGETS.join(", ")}`);
-    if (seen.has(r.target)) return e.add(`${p}.target`, `${r.target} is already styled by another rule`);
-    seen.add(r.target);
-    const rule: ElementRule = { target: r.target, style: validateStyle(r.style, `${p}.style`, e) };
+    const custom = r.target === "custom";
+    if (custom && !isCustomSelector(r.selector)) {
+      return e.add(`${p}.selector`, `must be one ID like #hero or classes like .promo-box, using letters, digits, - and _ (up to ${ORNAMENT_LIMITS.selector} characters)`);
+    }
+    // Custom rules are told apart by their selector; a selector given with a preset group is dropped.
+    const key = custom ? `custom ${r.selector}` : r.target;
+    if (seen.has(key)) return e.add(`${p}.target`, `${custom ? r.selector : r.target} is already styled by another rule`);
+    seen.add(key);
+    const rule: ElementRule = custom
+      ? { target: r.target, selector: r.selector as string, style: validateStyle(r.style, `${p}.style`, e) }
+      : { target: r.target, style: validateStyle(r.style, `${p}.style`, e) };
     if (r.decoration !== undefined) {
       if (oneOf(DECORATIONS, r.decoration)) rule.decoration = r.decoration;
       else e.add(`${p}.decoration`, `must be one of ${DECORATIONS.join(", ")}`);
@@ -174,6 +205,23 @@ function validateRules(x: unknown, path: string, e: Errors): ElementRule[] {
     if (Object.keys(rule.style).length === 0 && !rule.decoration) e.add(p, "changes nothing");
     out.push(rule);
   });
+  return out;
+}
+
+function validateLink(link: unknown, path: string, e: Errors): Banner["link"] {
+  const url = isObject(link) ? safeHttpUrl(link.url) : null;
+  if (!isObject(link) || !url) e.add(`${path}.url`, "must be an absolute http or https URL");
+  else if (!isText(link.label, LIMITS.linkLabel)) e.add(`${path}.label`, `must be 1 to ${LIMITS.linkLabel} characters`);
+  else return { url, label: link.label as string };
+}
+
+const PROMO_CODE = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+function validatePromo(x: unknown, path: string, e: Errors): Promo | undefined {
+  if (!isObject(x) || typeof x.code !== "string" || x.code.length > LIMITS.promoCode || !PROMO_CODE.test(x.code)) {
+    return void e.add(`${path}.code`, `must be 1 to ${LIMITS.promoCode} letters, digits, - or _`);
+  }
+  const out: Promo = { code: x.code };
+  optional(x, out, path, e, [["label", (v) => isText(v, LIMITS.promoLabel), `must be 1 to ${LIMITS.promoLabel} characters of plain text`]]);
   return out;
 }
 
@@ -194,11 +242,12 @@ function validateBanner(x: unknown, path: string, e: Errors): Banner | undefined
     color: x.color as string,
   };
   if (x.link !== undefined) {
-    const link = x.link;
-    const url = isObject(link) ? safeHttpUrl(link.url) : null;
-    if (!isObject(link) || !url) e.add(`${path}.link.url`, "must be an absolute http or https URL");
-    else if (!isText(link.label, LIMITS.linkLabel)) e.add(`${path}.link.label`, `must be 1 to ${LIMITS.linkLabel} characters`);
-    else banner.link = { url, label: link.label as string };
+    const link = validateLink(x.link, `${path}.link`, e);
+    if (link) banner.link = link;
+  }
+  if (x.promo !== undefined) {
+    const promo = validatePromo(x.promo, `${path}.promo`, e);
+    if (promo) banner.promo = promo;
   }
   optional(x, banner, path, e, [
     ["icon", isAssetKey, "must be an artwork key like placeholder/christmas/star.svg"],
@@ -208,6 +257,20 @@ function validateBanner(x: unknown, path: string, e: Errors): Banner | undefined
     ["background2", isColor, "must be a hex colour"],
     ["borderColor", isColor, "must be a hex colour"],
     ["scrolls", isBool, "must be true or false"],
+    ["pattern", (v) => oneOf(BANNER_PATTERNS, v), enumMsg(BANNER_PATTERNS)],
+    ["layout", (v) => oneOf(BANNER_LAYOUTS, v), enumMsg(BANNER_LAYOUTS)],
+    ["shadow", (v) => oneOf(BANNER_SHADOWS, v), enumMsg(BANNER_SHADOWS)],
+    ["entrance", (v) => oneOf(ENTRANCES, v), enumMsg(ENTRANCES)],
+    ["ticker", isBool, "must be true or false"],
+    ["messageSeconds", (v) => intIn(v, ...LIMITS.messageSeconds), `must be a whole number from ${LIMITS.messageSeconds.join(" to ")}`],
+    ["delay", (v) => intIn(v, 0, LIMITS.bannerDelay), `must be a whole number from 0 to ${LIMITS.bannerDelay}`],
+    ["devices", (v) => oneOf(DEVICES, v), enumMsg(DEVICES)],
+    ["bold", isBool, "must be true or false"],
+    ["linkStyle", (v) => oneOf(LINK_STYLES, v), enumMsg(LINK_STYLES)],
+    ["linkBackground", isColor, "must be a hex colour"],
+    ["linkColor", isColor, "must be a hex colour"],
+    ["newTab", isBool, "must be true or false"],
+    ["font", isFontRef, FONT_MSG],
   ]);
   if (banner.scrolls && banner.position !== "top") e.add(`${path}.scrolls`, "only a top banner can scroll away");
   return banner;
@@ -222,6 +285,9 @@ function validateCountdown(c: unknown, path: string, e: Errors): Countdown | und
     ["units", (v) => oneOf(COUNTDOWN_UNITS, v), enumMsg(COUNTDOWN_UNITS)],
     ["end", (v) => oneOf(COUNTDOWN_ENDS, v), enumMsg(COUNTDOWN_ENDS)],
     ["endText", (v) => isText(v, LIMITS.countdownLabel), `must be 1 to ${LIMITS.countdownLabel} characters of plain text`],
+    ["unitLabels", (v) => oneOf(UNIT_LABELS, v), enumMsg(UNIT_LABELS)],
+    ["boxBackground", isColor, "must be a hex colour"],
+    ["boxColor", isColor, "must be a hex colour"],
   ]);
   if (out.end === "text" && c.endText === undefined) e.add(`${path}.endText`, "is needed to show text at zero");
   return out;
@@ -240,11 +306,60 @@ function validateParticles(p: unknown, path: string, e: Errors): Particles | und
     ["wind", (v) => oneOf(WINDS, v), enumMsg(WINDS)],
     ["opacity", (v) => intIn(v, lo, hi), `must be a whole number from ${lo} to ${hi}`],
     ["area", (v) => oneOf(PARTICLE_AREAS, v), enumMsg(PARTICLE_AREAS)],
+    ["direction", (v) => oneOf(DIRECTIONS, v), enumMsg(DIRECTIONS)],
+    ["stopAfter", (v) => intIn(v, 1, LIMITS.particleStop), `must be a whole number from 1 to ${LIMITS.particleStop}`],
+    ["pointer", isBool, "must be true or false"],
+    ["phones", (v) => oneOf(PHONE_EFFECTS, v), enumMsg(PHONE_EFFECTS)],
   ]);
   return out;
 }
 
-function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
+function validatePopup(x: unknown, path: string, e: Errors): Popup | undefined {
+  if (!isObject(x)) return void e.add(path, "must be an object");
+  const checks: [boolean, string, string][] = [
+    [isText(x.title, LIMITS.popupTitle), "title", `must be 1 to ${LIMITS.popupTitle} characters of plain text`],
+    [oneOf(POPUP_TRIGGERS, x.trigger), "trigger", enumMsg(POPUP_TRIGGERS)],
+    [oneOf(POPUP_POSITIONS, x.position), "position", enumMsg(POPUP_POSITIONS)],
+    [isColor(x.background), "background", "must be a hex colour"],
+    [isColor(x.color), "color", "must be a hex colour"],
+  ];
+  for (const [ok, key, message] of checks) if (!ok) e.add(`${path}.${key}`, message);
+  if (checks.some(([ok]) => !ok)) return undefined;
+  const popup: Popup = {
+    title: x.title as string,
+    trigger: x.trigger as Popup["trigger"],
+    position: x.position as Popup["position"],
+    background: x.background as string,
+    color: x.color as string,
+  };
+  if (x.link !== undefined) {
+    const link = validateLink(x.link, `${path}.link`, e);
+    if (link) popup.link = link;
+  }
+  if (x.promo !== undefined) {
+    const promo = validatePromo(x.promo, `${path}.promo`, e);
+    if (promo) popup.promo = promo;
+  }
+  const [slo, shi] = LIMITS.popupScroll;
+  optional(x, popup, path, e, [
+    ["text", (v) => isText(v, LIMITS.popupText), `must be 1 to ${LIMITS.popupText} characters of plain text`],
+    ["newTab", isBool, "must be true or false"],
+    ["icon", isAssetKey, "must be an artwork key like placeholder/christmas/star.svg"],
+    ["delay", (v) => intIn(v, 0, LIMITS.popupDelay), `must be a whole number from 0 to ${LIMITS.popupDelay}`],
+    ["scroll", (v) => intIn(v, slo, shi), `must be a whole number from ${slo} to ${shi}`],
+    ["frequency", (v) => oneOf(POPUP_FREQUENCIES, v), enumMsg(POPUP_FREQUENCIES)],
+    ["buttonBackground", isColor, "must be a hex colour"],
+    ["buttonColor", isColor, "must be a hex colour"],
+    ["overlay", isBool, "must be true or false"],
+    ["size", (v) => oneOf(SIZES, v), enumMsg(SIZES)],
+    ["pattern", (v) => oneOf(BANNER_PATTERNS, v), enumMsg(BANNER_PATTERNS)],
+    ["font", isFontRef, FONT_MSG],
+    ["devices", (v) => oneOf(DEVICES, v), enumMsg(DEVICES)],
+  ]);
+  return popup;
+}
+
+export function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
   const L = ORNAMENT_LIMITS;
   if (!Array.isArray(x) || x.length > L.perTheme) {
     e.add(path, `must be a list of at most ${L.perTheme} ornaments`);
@@ -255,14 +370,16 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
     const p = `${path}[${i}]`;
     if (!isObject(o)) return e.add(p, "must be an object");
     if (!oneOf(ORNAMENT_ART_IDS, o.art)) return e.add(`${p}.art`, `must be one of ${ORNAMENT_ART_IDS.join(", ")}`);
-    const art: OrnamentArt = ORNAMENT_ART[o.art];
+    const layers = artLayerCount(o.art);
     const before = e.list.length;
     if (!oneOf(ORNAMENT_TARGETS, o.target)) e.add(`${p}.target`, `must be one of ${ORNAMENT_TARGETS.join(", ")}`);
     else if (o.target === "custom" && !isCustomSelector(o.selector)) {
       e.add(`${p}.selector`, `must be one ID like #hero-logo or classes like .add-to-cart, using letters, digits, - and _ (up to ${L.selector} characters)`);
     }
+    const picture = o.art === "picture";
+    if (picture && !isUploadImageKey(o.image)) e.add(`${p}.image`, PICTURE_MSG);
     if (!oneOf(ANCHORS, o.anchor)) e.add(`${p}.anchor`, `must be one of ${ANCHORS.join(", ")}`);
-    else if (art.edge && o.anchor !== "top" && o.anchor !== "bottom") e.add(`${p}.anchor`, `${art.name} runs along an edge: use top or bottom`);
+    else if (isEdgeArt(o.art) && o.anchor !== "top" && o.anchor !== "bottom") e.add(`${p}.anchor`, "this picture runs along an edge: use top or bottom");
     const unit = o.unit ?? "px";
     if (!oneOf(SIZE_UNITS, unit)) e.add(`${p}.unit`, "must be px or %");
     else {
@@ -273,15 +390,22 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
       if (o[key] !== undefined && !intIn(o[key], -L.offset, L.offset)) e.add(`${p}.${key}`, `must be a whole number from -${L.offset} to ${L.offset}`);
     }
     if (o.rotate !== undefined && !intIn(o.rotate, -L.rotate, L.rotate)) e.add(`${p}.rotate`, `must be a whole number from -${L.rotate} to ${L.rotate}`);
-    if (o.colors !== undefined && (!Array.isArray(o.colors) || o.colors.length > art.layers.length || !o.colors.every(isColor))) {
-      e.add(`${p}.colors`, `must be up to ${art.layers.length} hex colours, one per layer`);
+    if (o.colors !== undefined && (!Array.isArray(o.colors) || o.colors.length > layers || !o.colors.every(isColor))) {
+      e.add(`${p}.colors`, `must be up to ${layers} hex colours, one per layer`);
     }
     if (o.motion !== undefined && !oneOf(MOTIONS, o.motion)) e.add(`${p}.motion`, `must be one of ${MOTIONS.join(", ")}`);
     if (o.match !== undefined && !oneOf(MATCHES, o.match)) e.add(`${p}.match`, "must be all or first");
-    if (o.hideOnMobile !== undefined && typeof o.hideOnMobile !== "boolean") e.add(`${p}.hideOnMobile`, "must be true or false");
+    for (const key of ["hideOnMobile", "hideOnDesktop", "flip", "shadow"] as const) {
+      if (o[key] !== undefined && typeof o[key] !== "boolean") e.add(`${p}.${key}`, "must be true or false");
+    }
+    if (o.speed !== undefined && !oneOf(MOTION_SPEEDS, o.speed)) e.add(`${p}.speed`, enumMsg(MOTION_SPEEDS));
+    const [olo, ohi] = L.opacity;
+    if (o.hideOnMobile === true && o.hideOnDesktop === true) e.add(`${p}.hideOnDesktop`, "hiding on phones and on larger screens would hide it everywhere");
+    if (o.opacity !== undefined && !intIn(o.opacity, olo, ohi)) e.add(`${p}.opacity`, `must be a whole number from ${olo} to ${ohi}`);
     if (e.list.length > before) return;
     const orn: Ornament = { art: o.art, target: o.target as Ornament["target"], anchor: o.anchor as Ornament["anchor"], size: o.size as number };
     if (orn.target === "custom") orn.selector = o.selector as string;
+    if (picture) orn.image = o.image as string;
     if (unit === "%") orn.unit = "%";
     if (o.offsetX) orn.offsetX = o.offsetX as number;
     if (o.offsetY) orn.offsetY = o.offsetY as number;
@@ -290,12 +414,40 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
     if (o.motion !== undefined && o.motion !== "none") orn.motion = o.motion as Ornament["motion"];
     if (o.match === "first") orn.match = "first";
     if (o.hideOnMobile === true) orn.hideOnMobile = true;
+    if (o.hideOnDesktop === true) orn.hideOnDesktop = true;
+    if (o.flip === true) orn.flip = true;
+    if (o.shadow === true) orn.shadow = true;
+    if (o.speed !== undefined && o.speed !== "medium") orn.speed = o.speed as Ornament["speed"];
+    if (o.opacity !== undefined && o.opacity !== ohi) orn.opacity = o.opacity as number;
     out.push(orn);
   });
   return out;
 }
 
+/**
+ * Checks a theme's ornaments: validateOrnaments in full, or ornamentList for
+ * the embed script. Passed in, so a bundle that never names validateOrnaments
+ * leaves it out (theme.js stays small).
+ */
+export type OrnamentCheck = (x: unknown, path: string, e: Errors) => Ornament[];
+
+/**
+ * The embed's check: a list of at most 8 objects, kept as they are. The
+ * ornament engine checks each one in full with validateOrnaments before it
+ * draws anything (packages/embed/src/ornaments/engine.ts), so no field is used
+ * unchecked.
+ */
+export const ornamentList: OrnamentCheck = (x, path, e) => {
+  if (Array.isArray(x) && x.length <= ORNAMENT_LIMITS.perTheme) return x.filter(isObject) as unknown as Ornament[];
+  e.add(path, `must be a list of at most ${ORNAMENT_LIMITS.perTheme} ornaments`);
+  return [];
+};
+
 export function validateTheme(x: unknown, path = "theme", e = new Errors()): ThemeDocument {
+  return themeWith(x, path, e, validateOrnaments);
+}
+
+function themeWith(x: unknown, path: string, e: Errors, checkOrnaments: OrnamentCheck): ThemeDocument {
   const out: ThemeDocument = {};
   if (!isObject(x)) {
     e.add(path, "must be an object");
@@ -320,9 +472,19 @@ export function validateTheme(x: unknown, path = "theme", e = new Errors()): The
     else if (particles) out.particles = particles;
   }
   if (x.elements !== undefined) out.elements = validateRules(x.elements, `${path}.elements`, e);
+  if (x.popup !== undefined) {
+    const popup = validatePopup(x.popup, `${path}.popup`, e);
+    if (popup) out.popup = popup;
+  }
   if (x.ornaments !== undefined) {
-    const list = validateOrnaments(x.ornaments, `${path}.ornaments`, e);
+    const list = checkOrnaments(x.ornaments, `${path}.ornaments`, e);
     if (list.length) out.ornaments = list;
+  }
+  if (x.logo !== undefined) {
+    const l = x.logo;
+    if (!isObject(l) || !isUploadImageKey(l.image)) e.add(`${path}.logo.image`, PICTURE_MSG);
+    else if (l.selector !== undefined && !isCustomSelector(l.selector)) e.add(`${path}.logo.selector`, "must be one ID like #logo or classes like .site-logo");
+    else out.logo = l.selector === undefined ? { image: l.image } : { image: l.image, selector: l.selector as string };
   }
   return out;
 }
@@ -334,7 +496,7 @@ export function checkTheme(x: unknown, path = "theme"): Result<ThemeDocument> {
   return e.list.length ? { ok: false, errors: e.list } : { ok: true, value };
 }
 
-function validateCampaign(x: unknown, path: string, e: Errors): Campaign | undefined {
+function validateCampaign(x: unknown, path: string, e: Errors, checkOrnaments: OrnamentCheck): Campaign | undefined {
   if (!isObject(x)) return void e.add(path, "must be an object");
   const id = typeof x.id === "string" && CAMPAIGN_ID.test(x.id) ? x.id : void e.add(`${path}.id`, "must be 1 to 64 letters, digits, - or _");
   const start = parseUtc(x.startsAt);
@@ -342,13 +504,21 @@ function validateCampaign(x: unknown, path: string, e: Errors): Campaign | undef
   if (start === null) e.add(`${path}.startsAt`, "must be a UTC date like 2026-12-01T00:00:00Z");
   if (end === null) e.add(`${path}.endsAt`, "must be a UTC date like 2026-12-27T00:00:00Z");
   if (start !== null && end !== null && end <= start) e.add(`${path}.endsAt`, "must be after startsAt");
-  const theme = validateTheme(x.theme, `${path}.theme`, e);
+  const repeat = x.repeat;
+  if (repeat !== undefined && repeat !== "yearly") e.add(`${path}.repeat`, "must be yearly");
+  else if (repeat && start !== null && end !== null && !repeatLengthOk(start, end)) e.add(`${path}.repeat`, `a yearly campaign runs at most ${REPEAT_MAX_DAYS} days`);
+  const theme = themeWith(x.theme, `${path}.theme`, e, checkOrnaments);
   if (!id || start === null || end === null) return undefined;
-  return { id, startsAt: x.startsAt as string, endsAt: x.endsAt as string, theme };
+  return { id, startsAt: x.startsAt as string, endsAt: x.endsAt as string, ...(repeat === "yearly" ? { repeat } : {}), theme };
 }
 
 /** Validates a whole published config. Any error rejects all of it. */
 export function validateSiteConfig(x: unknown): Result<SiteConfig> {
+  return validateSiteConfigWith(x, validateOrnaments);
+}
+
+/** validateSiteConfig with another ornament check: the embed passes ornamentList. */
+export function validateSiteConfigWith(x: unknown, checkOrnaments: OrnamentCheck): Result<SiteConfig> {
   const e = new Errors();
   if (!isObject(x)) return { ok: false, errors: ["config: must be an object"] };
   if (x.v !== CONFIG_VERSION) e.add("v", `must be ${CONFIG_VERSION}`);
@@ -371,15 +541,12 @@ export function validateSiteConfig(x: unknown): Result<SiteConfig> {
     e.add("campaigns", `must be a list of at most ${LIMITS.campaigns} campaigns`);
   } else {
     x.campaigns.forEach((c, i) => {
-      const campaign = validateCampaign(c, `campaigns[${i}]`, e);
+      const campaign = validateCampaign(c, `campaigns[${i}]`, e, checkOrnaments);
       if (campaign) campaigns.push(campaign);
     });
-    const sorted = [...campaigns].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-    for (let i = 1; i < sorted.length; i++) {
-      if (Date.parse(sorted[i]!.startsAt) < Date.parse(sorted[i - 1]!.endsAt)) {
-        e.add("campaigns", `${sorted[i]!.id} overlaps ${sorted[i - 1]!.id}`);
-      }
-    }
+    campaigns.forEach((a, i) => {
+      for (const b of campaigns.slice(i + 1)) if (campaignsOverlap(a, b)) e.add("campaigns", `${b.id} overlaps ${a.id}`);
+    });
     if (new Set(campaigns.map((c) => c.id)).size !== campaigns.length) e.add("campaigns", "ids must be unique");
   }
 

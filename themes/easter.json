@@ -1,0 +1,106 @@
+{
+  "id": "easter",
+  "name": "Easter",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. Easter moves each year, so set new campaign dates each year rather than repeating.",
+  "document": {
+    "accent": "#7c3aed",
+    "banner": {
+      "text": "Happy Easter! Spring treats for everyone.",
+      "position": "top",
+      "background": "#ede9fe",
+      "color": "#4c1d95",
+      "icon": "placeholder/easter/egg.svg",
+      "link": {
+        "url": "https://example.com/spring",
+        "label": "Shop spring"
+      }
+    },
+    "particles": {
+      "kind": "petals",
+      "density": "low",
+      "colors": [
+        "#fbcfe8",
+        "#ddd6fe",
+        "#fde68a"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#7c3aed",
+          "color": "#ffffff",
+          "borderColor": "#7c3aed",
+          "hoverBackground": "#5b21b6",
+          "borderRadius": 20,
+          "shadow": "lifted"
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#6d28d9",
+          "hoverColor": "#4c1d95"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#4c1d95"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#f5f3ff",
+          "color": "#4c1d95",
+          "decorationColor": "#ede9fe"
+        },
+        "decoration": "gingham"
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#fdf2f8",
+          "color": "#831843"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "bunny-ears",
+        "target": "logo",
+        "anchor": "top",
+        "size": 40
+      },
+      {
+        "art": "tulip",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 26,
+        "rotate": 12,
+        "motion": "sway"
+      },
+      {
+        "art": "egg",
+        "target": "product-cards",
+        "anchor": "bottom-left",
+        "size": 32,
+        "rotate": -12
+      },
+      {
+        "art": "bunting",
+        "target": "header",
+        "anchor": "bottom",
+        "size": 20,
+        "motion": "sway",
+        "colors": [
+          "#64748b",
+          "#f9a8d4",
+          "#fde68a",
+          "#c4b5fd"
+        ]
+      }
+    ]
+  }
+}

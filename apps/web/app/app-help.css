@@ -1,0 +1,251 @@
+/* The help centre (Dec 12): reading sheets on the dashboard's mat. Articles are set for reading, about 68 characters a line. */
+
+.h-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  max-width: 44rem;
+}
+.h-search input {
+  flex: 1 1 16rem;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--s-ink);
+  font: 500 1.05rem/1 var(--s-body);
+}
+.h-search input:focus-visible {
+  outline: 3px solid var(--s-butter);
+  outline-offset: 2px;
+}
+
+.h-results,
+.h-section {
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  border-radius: var(--a-radius);
+  background: #fff;
+  box-shadow:
+    0 1px 0 rgb(15 20 48 / 0.06),
+    0 18px 40px -28px rgb(15 20 48 / 0.35);
+}
+.h-results h2,
+.h-section h2 {
+  margin: 0;
+  font: 860 1.45rem/1.15 var(--s-display);
+  font-variation-settings:
+    "opsz" 72,
+    "SOFT" 100,
+    "WONK" 1;
+}
+.h-section > p {
+  margin: 0.3rem 0 0.75rem;
+  color: var(--s-ink-soft);
+}
+.h-sections {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.h-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.h-list li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0;
+  border-top: 1.5px solid var(--a-line);
+}
+.h-list li:first-child {
+  border-top: 0;
+}
+.h-list a {
+  justify-self: start;
+  color: var(--s-ink);
+  font-weight: 750;
+  text-underline-offset: 3px;
+}
+.h-list a:hover {
+  color: var(--s-mat);
+}
+.h-list span {
+  color: var(--s-ink-soft);
+  font-size: 0.95rem;
+}
+.h-list small {
+  color: var(--s-mat);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+/* An article: one sheet, set for reading. */
+.h-sheet {
+  min-width: 0;
+  max-width: 48rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border-radius: var(--a-radius);
+  background: #fff;
+  box-shadow:
+    0 1px 0 rgb(15 20 48 / 0.06),
+    0 18px 40px -28px rgb(15 20 48 / 0.35);
+}
+.h-article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  /* A grid item: without this, a long code line would widen the whole page. */
+  min-width: 0;
+}
+.h-body {
+  max-width: 68ch;
+  color: var(--s-ink);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+.h-body > * + * {
+  margin-top: 1rem;
+}
+.h-body > :first-child {
+  margin-top: 0;
+}
+.h-body h2 {
+  margin-top: 2rem;
+  font: 820 1.35rem/1.2 var(--s-display);
+  font-variation-settings:
+    "opsz" 48,
+    "SOFT" 100;
+  scroll-margin-top: 1rem;
+}
+.h-body p,
+.h-body ul,
+.h-body ol {
+  margin-bottom: 0;
+}
+.h-body ul,
+.h-body ol {
+  padding-left: 1.4rem;
+}
+.h-body li + li {
+  margin-top: 0.35rem;
+}
+.h-body a {
+  color: var(--s-mat);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+.h-body code {
+  padding: 0.1em 0.35em;
+  border-radius: 6px;
+  background: var(--s-paper);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+.h-code {
+  margin-inline: 0;
+}
+.h-code figcaption {
+  margin-bottom: 0.35rem;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.h-code pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--s-ink);
+  color: #f1f3f7;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.h-code pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+/* A note is a sticker on the sheet: butter for warnings, ice for tips. */
+.h-note {
+  padding: 0.85rem 1rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--s-ice) 45%, #fff);
+}
+.h-note-warn {
+  background: color-mix(in srgb, var(--s-butter) 50%, #fff);
+}
+
+.h-table {
+  overflow-x: auto;
+}
+.h-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.h-table th,
+.h-table td {
+  padding: 0.55rem 0.75rem 0.55rem 0;
+  border-top: 1.5px solid var(--a-line);
+  text-align: left;
+  vertical-align: top;
+}
+.h-table th {
+  border-top: 0;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+}
+
+.h-next {
+  margin: 0;
+  font-weight: 650;
+}
+.h-next a {
+  color: var(--s-mat);
+  text-underline-offset: 3px;
+}
+
+/* In-app tips (Dec 12): a small sticker note at the top of a dashboard page. */
+.a-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--s-ink);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--s-ice) 40%, #fff);
+}
+.a-tip p {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+.a-tip a {
+  color: var(--s-mat);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+.a-tip button {
+  border: 0;
+  background: none;
+  color: var(--s-ink-soft);
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.a-help-link {
+  color: #fff;
+  font-weight: 700;
+  text-underline-offset: 3px;
+}

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AppError, getSession, type Session } from "../server";
+import { AppError, getClientSession, getSession, type ClientSession, type Session } from "../server";
 
 /**
  * Glue between the Next.js request and the auth module.
@@ -40,6 +40,33 @@ export async function setSessionCookie(token: string, expiresAt: Date): Promise<
 
 export async function clearSessionCookie(): Promise<void> {
   (await cookies()).delete(cookieName());
+}
+
+// Client pages (Dec 7) use their own cookie, so one browser can be signed in to both.
+const clientCookieName = () => (secure() ? "__Host-client-session" : "client_session");
+
+export async function clientSessionToken(): Promise<string | undefined> {
+  return (await cookies()).get(clientCookieName())?.value;
+}
+
+/** The signed-in client member, or a redirect to the client sign-in page. */
+/** The signed-in client person, or null (Dec 12: for page titles). */
+export async function currentClient(): Promise<ClientSession | null> {
+  return getClientSession(env, await clientSessionToken());
+}
+
+export async function requireClient(): Promise<ClientSession> {
+  const session = await getClientSession(env, await clientSessionToken());
+  if (!session) redirect("/client/signin");
+  return session;
+}
+
+export async function setClientSessionCookie(token: string, expiresAt: Date): Promise<void> {
+  (await cookies()).set(clientCookieName(), token, { httpOnly: true, secure: secure(), sameSite: "lax", path: "/", expires: expiresAt });
+}
+
+export async function clearClientSessionCookie(): Promise<void> {
+  (await cookies()).delete(clientCookieName());
 }
 
 export async function clientIp(): Promise<string> {

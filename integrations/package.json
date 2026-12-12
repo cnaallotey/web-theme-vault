@@ -1,0 +1,6 @@
+{
+  "name": "@theme/integrations",
+  "private": true,
+  "type": "module",
+  "description": "The WordPress plugin and the Shopify app that add the themejs script to a site (Dec 12)."
+}

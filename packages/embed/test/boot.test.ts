@@ -144,6 +144,19 @@ describe("scheduling on the page", () => {
     expect(themeNodes().length).toBe(2);
   });
 
+  it("shows a yearly campaign again in later years, and waits for it between runs", async () => {
+    const config = demoConfig();
+    config.campaigns = [{ ...config.campaigns[0], repeat: "yearly" }];
+    const live = await run({ now: "2030-12-10T12:00:00Z", config });
+    expect(themeNodes().length).toBe(2);
+    live.controller?.stop();
+    resetPage("/");
+    // Between runs nothing shows, but the script keeps checking, unlike a finished one-off campaign.
+    await run({ now: "2031-06-01T00:00:00Z", config });
+    expect(themeNodes().length).toBe(0);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+  });
+
   it("does nothing at all once every campaign is over", async () => {
     const { controller } = await run({ now: "2027-01-05T00:00:00Z" });
     expect(controller).not.toBeNull();

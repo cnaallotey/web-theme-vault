@@ -1,0 +1,106 @@
+{
+  "id": "mothers-day",
+  "name": "Mother's Day",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. The date differs by country and moves each year, so set new campaign dates each year rather than repeating.",
+  "document": {
+    "accent": "#db2777",
+    "banner": {
+      "text": "Happy Mother's Day! Find a gift she'll love.",
+      "position": "top",
+      "background": "#fdf2f8",
+      "color": "#831843",
+      "icon": "placeholder/mothers-day/tulip.svg",
+      "link": {
+        "url": "https://example.com/for-mum",
+        "label": "Shop gifts for mum"
+      }
+    },
+    "particles": {
+      "kind": "petals",
+      "density": "low",
+      "colors": [
+        "#f9a8d4",
+        "#fbcfe8",
+        "#fda4af"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#be185d",
+          "color": "#ffffff",
+          "borderColor": "#be185d",
+          "hoverBackground": "#831843",
+          "borderRadius": 24,
+          "shadow": "soft"
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#be185d",
+          "hoverColor": "#831843"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#831843"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#fdf2f8",
+          "color": "#831843",
+          "decorationColor": "#fbcfe8"
+        },
+        "decoration": "polka"
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#831843",
+          "color": "#fce7f3"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "tulip",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 26,
+        "rotate": 12,
+        "motion": "sway"
+      },
+      {
+        "art": "heart",
+        "target": "logo",
+        "anchor": "top-right",
+        "size": 24,
+        "motion": "pulse",
+        "colors": [
+          "#db2777",
+          "#be185d",
+          "#ffffff"
+        ]
+      },
+      {
+        "art": "gift-box",
+        "target": "product-cards",
+        "anchor": "bottom-right",
+        "size": 40,
+        "rotate": -8,
+        "colors": [
+          "#ec4899",
+          "#db2777",
+          "#f472b6",
+          "#ffffff",
+          "#fbcfe8"
+        ]
+      }
+    ]
+  }
+}

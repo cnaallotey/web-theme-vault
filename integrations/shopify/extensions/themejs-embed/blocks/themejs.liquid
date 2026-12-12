@@ -1,0 +1,39 @@
+{%- comment -%}
+  themejs app embed (Dec 12): adds the themejs script to every storefront page,
+  for the site ID the merchant pastes in. Nothing is added until the ID has the
+  right form (8 to 64 letters, digits, _ or -). The script is a classic async
+  script; it skips cart and checkout pages and sets no cookies.
+  The delivery host is the production placeholder domain.
+{%- endcomment -%}
+{%- liquid
+  assign site_id = block.settings.site_id | strip
+  assign allowed = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-'
+  assign ok = true
+  if site_id.size < 8 or site_id.size > 64
+    assign ok = false
+  endif
+  assign chars = site_id | split: ''
+  for c in chars
+    unless allowed contains c
+      assign ok = false
+    endunless
+  endfor
+-%}
+{%- if ok -%}
+<script async src="https://themejs-cdn.clientra.tech/theme.js" data-site="{{ site_id | escape }}"></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "themejs",
+  "target": "head",
+  "settings": [
+    {
+      "type": "text",
+      "id": "site_id",
+      "label": "Site ID",
+      "info": "Copy it from the Install card on your site's page in themejs."
+    }
+  ]
+}
+{% endschema %}

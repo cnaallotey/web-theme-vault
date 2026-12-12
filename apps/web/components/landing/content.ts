@@ -9,7 +9,7 @@ export const SITE = {
   name: "themejs",
   title: "Holiday themes for any website, one script tag | themejs",
   description:
-    "Add Christmas, New Year and Black Friday themes to any website with one script tag: holiday banners, countdown timers, snow effects, ornaments and restyled buttons. Join the waitlist.",
+    "Add Christmas, Halloween, Eid, Valentine's, Black Friday and other holiday themes to any website with one script tag: holiday banners, countdown timers, snow effects, ornaments and restyled buttons. Join the waitlist.",
   keywords: [
     "holiday website theme",
     "Christmas website theme",
@@ -32,20 +32,6 @@ export const SITE = {
   ],
 } as const;
 
-export interface Season {
-  id: "plain" | "black-friday" | "christmas" | "new-year";
-  name: string;
-  dates: string;
-}
-
-/** The hero demo's calendar, in the order it plays. Dates are examples. */
-export const SEASONS: Season[] = [
-  { id: "plain", name: "Your site", dates: "Nov 20" },
-  { id: "black-friday", name: "Black Friday", dates: "Nov 27" },
-  { id: "christmas", name: "Christmas", dates: "Dec 1" },
-  { id: "new-year", name: "New Year", dates: "Dec 31" },
-];
-
 export const STEPS = [
   {
     title: "Paste one script tag",
@@ -53,34 +39,11 @@ export const STEPS = [
   },
   {
     title: "Pick a holiday theme",
-    body: "Start from Christmas, New Year or Black Friday. Change the banner text, colours, countdown, snow or confetti, ornaments and how your buttons, links and header look.",
+    body: "Start from one of twelve holidays, from Valentine's Day and Eid to Halloween and Christmas. Change the banner text, colours, countdown, snow or confetti, ornaments and how your buttons, links and header look.",
   },
   {
     title: "Set the dates and publish",
     body: "The theme goes live on its start date and removes itself on its end date. Change your mind? The off switch takes it down within five minutes.",
-  },
-];
-
-export const CHANGES = [
-  {
-    id: "banner",
-    name: "Holiday banner and countdown",
-    body: "A sale banner at the top or bottom of every page, with a link and a countdown timer to Christmas, New Year or the end of your Black Friday sale.",
-  },
-  {
-    id: "effects",
-    name: "Snow, confetti and sparkle",
-    body: "Falling snow for Christmas, confetti for New Year, sparkle for anything else. Light enough for phones, and never in the way of a click.",
-  },
-  {
-    id: "ornaments",
-    name: "Ornaments on your site",
-    body: "Snow piled on your buttons, a Santa hat on your logo, string lights under your header, sale tags on product cards.",
-  },
-  {
-    id: "elements",
-    name: "Buttons, links and headings",
-    body: "Recolour buttons, links, headings, header, footer and page background, with rounded corners, borders, shadows and holiday patterns.",
   },
 ];
 
@@ -144,7 +107,7 @@ export const PLANNER_RANGE = { from: "11-16", to: "01-08" };
 export const AGENCY_POINTS = [
   {
     name: "Every client site in one account",
-    body: "Add as many sites as you manage and schedule each one's Christmas, New Year and Black Friday campaigns ahead of time.",
+    body: "Add as many sites as you manage and schedule each one's holiday campaigns ahead of time, or set them to come back every year.",
   },
   {
     name: "Preview links for client sign-off",
@@ -178,7 +141,7 @@ export const PLATFORM_GUIDES = [
 export const FAQ = [
   {
     q: "What is themejs?",
-    a: "themejs adds seasonal themes to any website with one script tag. You choose a Christmas, New Year or Black Friday theme, set the dates and publish. Your site shows a holiday banner, a countdown, falling snow, ornaments and restyled buttons, and the theme removes itself when the campaign ends.",
+    a: "themejs adds seasonal themes to any website with one script tag. You choose a holiday theme, such as Christmas, Halloween, Eid or Black Friday, set the dates and publish. Your site shows a holiday banner, a countdown, falling snow, ornaments and restyled buttons, and the theme removes itself when the campaign ends.",
   },
   {
     q: "How do I add a Christmas theme to my website?",

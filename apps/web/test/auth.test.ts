@@ -14,7 +14,14 @@ import { NOW } from "./helpers";
 
 const APP = "http://localhost:5173";
 let sent: { to: string; url: string; purpose: string }[];
-const mailer: Mailer = { sendSignInLink: async (to, url, purpose) => void sent.push({ to, url, purpose }) };
+const mailer: Mailer = {
+  sendSignInLink: async (to, url, purpose) => void sent.push({ to, url, purpose }),
+  sendClientLink: async (to, url) => void sent.push({ to, url, purpose: "client" }),
+  sendTeamInvite: async (to, url) => void sent.push({ to, url, purpose: "team" }),
+  sendAlert: async () => {
+    throw new Error("alert sent instead");
+  },
+};
 let ipCounter = 0;
 let ip: string;
 

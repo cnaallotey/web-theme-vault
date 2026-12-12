@@ -1,4 +1,4 @@
-import { CONFIG_VERSION, LIMITS, siteConfigKey, validateSiteConfig, type SiteConfig } from "@theme/shared";
+import { CONFIG_VERSION, LIMITS, runOf, siteConfigKey, validateSiteConfig, type HolidayKey, type SiteConfig } from "@theme/shared";
 import { AppError } from "./errors";
 import type { Bindings } from "./types";
 
@@ -8,7 +8,11 @@ import type { Bindings } from "./types";
  * ownership first. Routes use campaigns.ts / sites.ts, which do.
  *
  * Published config holds no account or user data: only the site ID, its
- * exclude paths and the live or upcoming published campaigns.
+ * exclude paths and the live or upcoming published campaigns (yearly ones always).
+ *
+ * A campaign that follows a moving holiday (Dec 12) goes in as a one-off with
+ * the dates of its current or next run: the embed script never needs the
+ * holiday tables. refreshHolidayRuns rewrites the config for each new run.
  */
 
 interface CampaignRow {
@@ -16,6 +20,15 @@ interface CampaignRow {
   settings: string;
   starts_at: string;
   ends_at: string;
+  repeat: "yearly" | null;
+  holiday: HolidayKey | null;
+}
+
+/** What goes into the config for one campaign: its own dates, or for a holiday one its current or next run. */
+function delivered(c: CampaignRow, now: Date): { startsAt: string; endsAt: string; repeat?: "yearly" } | null {
+  if (!(c.repeat && c.holiday)) return { startsAt: c.starts_at, endsAt: c.ends_at, ...(c.repeat ? { repeat: c.repeat } : {}) };
+  const run = runOf({ startsAt: c.starts_at, endsAt: c.ends_at, repeat: c.repeat, holiday: c.holiday }, now.getTime());
+  return run ? { startsAt: new Date(run[0]).toISOString(), endsAt: new Date(run[1]).toISOString() } : null;
 }
 
 export async function buildSiteConfig(db: D1Database, siteId: string, now: Date): Promise<SiteConfig> {
@@ -24,8 +37,8 @@ export async function buildSiteConfig(db: D1Database, siteId: string, now: Date)
 
   const { results } = await db
     .prepare(
-      `SELECT id, settings, starts_at, ends_at FROM campaigns
-       WHERE site_id = ? AND status = 'published' AND ends_at > ?
+      `SELECT id, settings, starts_at, ends_at, repeat, holiday FROM campaigns
+       WHERE site_id = ? AND status = 'published' AND (ends_at > ? OR repeat IS NOT NULL)
        ORDER BY starts_at LIMIT ?`,
     )
     .bind(siteId, now.toISOString(), LIMITS.campaigns)
@@ -36,7 +49,10 @@ export async function buildSiteConfig(db: D1Database, siteId: string, now: Date)
     v: CONFIG_VERSION,
     siteId,
     ...(excludePaths.length ? { excludePaths } : {}),
-    campaigns: results.map((c) => ({ id: c.id, startsAt: c.starts_at, endsAt: c.ends_at, theme: JSON.parse(c.settings) })),
+    campaigns: results.flatMap((c) => {
+      const dates = delivered(c, now);
+      return dates ? [{ id: c.id, ...dates, theme: JSON.parse(c.settings) }] : [];
+    }),
   };
 
   // Never publish anything the embed script would reject.
@@ -65,4 +81,33 @@ export async function rebuildAllSiteConfigs(env: Bindings, now = new Date()): Pr
     done.push({ siteId: id, campaigns: config.campaigns.length });
   }
   return done;
+}
+
+/**
+ * For the timed job (Dec 12): rewrites the config of each site with a published
+ * holiday campaign whose current or next run is not in its config yet, once per
+ * run. A failed write is retried on the next go. Returns how many sites.
+ */
+export async function refreshHolidayRuns(env: Bindings, now = new Date()): Promise<number> {
+  const { results } = await env.DB.prepare(
+    "SELECT id, site_id, starts_at, ends_at, holiday FROM campaigns WHERE status = 'published' AND repeat = 'yearly' AND holiday IS NOT NULL",
+  ).all<{ id: string; site_id: string; starts_at: string; ends_at: string; holiday: HolidayKey }>();
+  const done = new Set<string>();
+  for (const c of results) {
+    const run = runOf({ startsAt: c.starts_at, endsAt: c.ends_at, repeat: "yearly", holiday: c.holiday }, now.getTime());
+    if (!run) continue;
+    const runStart = new Date(run[0]).toISOString();
+    const seen = await env.DB.prepare("SELECT 1 FROM holiday_runs_written WHERE campaign_id = ? AND run_start = ?").bind(c.id, runStart).first();
+    if (seen) continue;
+    try {
+      if (!done.has(c.site_id)) await writeSiteConfig(env, c.site_id, now);
+      done.add(c.site_id);
+      await env.DB.prepare("INSERT OR IGNORE INTO holiday_runs_written (campaign_id, run_start, written_at) VALUES (?, ?, ?)")
+        .bind(c.id, runStart, now.toISOString())
+        .run();
+    } catch (err) {
+      console.error("Could not refresh a holiday campaign's config", err instanceof Error ? err.message : err);
+    }
+  }
+  return done.size;
 }

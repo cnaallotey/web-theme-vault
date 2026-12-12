@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkTheme } from "../src/index";
-import { contrastRatio } from "./contrast";
+import { contrastRatio } from "../src/contrast";
 import { readJson } from "./fixtures";
 
 const root = join(import.meta.dirname, "../../..");

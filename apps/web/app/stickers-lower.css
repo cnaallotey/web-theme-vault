@@ -1,0 +1,311 @@
+/* The laptop lid of platform stickers, the agency fan and the raffle-ticket questions. */
+
+/* Laptop lid */
+.s-laptop-sec {
+  background: linear-gradient(var(--s-mat), var(--s-mat-deep));
+  color: #fff;
+}
+.s-laptop-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: center;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+.s-lid {
+  position: relative;
+  aspect-ratio: 16 / 10.5;
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 90% at 30% 10%, #3a3f55, transparent 60%),
+    linear-gradient(160deg, #2a2e3f, #14172a);
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.08),
+    inset 0 -10px 30px rgb(0 0 0 / 0.4),
+    0 40px 70px -30px rgb(0 0 0 / 0.6);
+}
+.s-lid-flake {
+  position: absolute;
+  left: 36%;
+  top: 52%;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--s-paper);
+  color: var(--s-mat);
+  translate: -50% -50%;
+}
+.s-lid-stickers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s-lid-sticker {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: 800 0.95rem/1 var(--s-body);
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+.s-lid-sticker svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: currentColor;
+}
+.s-shape-pill {
+  border-radius: 999px;
+}
+.s-shape-round {
+  border-radius: 14px;
+}
+.s-shape-circle {
+  flex-direction: column;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  padding: 0.5rem;
+  border-radius: 50%;
+  font-size: 0.72rem;
+}
+.s-shape-circle svg {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.s-polaroid {
+  position: absolute;
+  left: 60%;
+  top: 53%;
+  width: 27%;
+  margin: 0;
+  padding: 8px 8px 0;
+  background: #fff;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.45);
+  translate: -50% -50%;
+  rotate: 5deg;
+}
+.s-polaroid-shot {
+  font-size: 6.5px;
+}
+.s-polaroid figcaption {
+  padding: 0.5rem 0.2rem 0.6rem;
+  color: var(--s-ink);
+  font: 500 0.85rem/1.1 var(--s-hand);
+  text-align: center;
+}
+.s-tape-bit {
+  position: absolute;
+  width: 62px;
+  height: 20px;
+  background: rgb(255 210 63 / 0.82);
+  z-index: 2;
+}
+.s-tape-bit-a {
+  left: -18px;
+  top: -6px;
+  rotate: -32deg;
+}
+.s-tape-bit-b {
+  right: -18px;
+  top: -6px;
+  rotate: 30deg;
+  background: rgb(255 143 177 / 0.82);
+}
+.s-guides {
+  display: grid;
+  gap: 1.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.s-guides h3 {
+  margin: 0 0 0.25rem;
+  font: 860 1.15rem/1.2 var(--s-display);
+}
+.s-guides p {
+  margin: 0;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 0.93rem;
+}
+
+/* Agencies */
+.s-agency-sec {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2rem, 5vw, 5rem);
+  max-width: 80rem;
+  margin: 0 auto;
+}
+.s-fan {
+  position: relative;
+  height: clamp(320px, 38vw, 440px);
+}
+.s-fan-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  font-size: 11px;
+  translate: -50% -50%;
+  transform-origin: 50% 120%;
+}
+.s-agency-points {
+  display: grid;
+  gap: 1.4rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.s-agency-points li {
+  padding-left: 1.2rem;
+  border-left: 4px solid var(--s-butter);
+}
+.s-agency-points li:nth-child(2) {
+  border-color: var(--s-pink);
+}
+.s-agency-points li:nth-child(3) {
+  border-color: var(--s-ice);
+}
+.s-agency-points h3 {
+  margin: 0 0 0.25rem;
+  font: 860 1.2rem/1.2 var(--s-display);
+}
+.s-agency-points p {
+  margin: 0;
+  color: var(--s-ink-soft);
+}
+
+/* Raffle-ticket questions */
+.s-faq-sec {
+  background: var(--s-berry);
+}
+.s-faq-sec .s-sec-head {
+  grid-template-columns: 1fr;
+}
+.s-tickets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  align-items: start;
+}
+.s-ticket {
+  position: relative;
+  border-radius: 10px;
+  background: var(--t);
+  color: var(--s-ink);
+  box-shadow: 0 8px 0 rgb(0 0 0 / 0.15);
+  /* Round bites out of both ends, like a cloakroom ticket. */
+  mask:
+    radial-gradient(circle at 0 2.1rem, transparent 11px, #000 11.5px) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% 2.1rem, transparent 11px, #000 11.5px) right / 51% 100% no-repeat;
+}
+.s-ticket summary {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 4.2rem;
+  padding: 0.6rem 1.4rem 0.6rem 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.s-ticket summary::-webkit-details-marker {
+  display: none;
+}
+.s-ticket-stub {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: stretch;
+  padding-right: 1rem;
+  border-right: 2.5px dashed rgb(15 20 48 / 0.35);
+  font: 860 1.15rem/1 var(--s-display);
+  font-variant-numeric: tabular-nums;
+}
+.s-ticket-stub small {
+  font: 700 0.62rem/1 var(--s-body);
+  opacity: 0.6;
+}
+.s-ticket-q {
+  flex: 1;
+}
+.s-ticket-mark {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.s-ticket-mark::before,
+.s-ticket-mark::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 14px;
+  height: 2.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: rotate 0.3s;
+}
+.s-ticket-mark::after {
+  rotate: 90deg;
+}
+.s-ticket[open] .s-ticket-mark::after {
+  rotate: 0deg;
+}
+.s-ticket-a {
+  overflow: hidden;
+}
+.s-ticket-a p {
+  margin: 0;
+  padding: 0.2rem 1.5rem 1.3rem 1.2rem;
+  border-top: 2.5px dashed rgb(15 20 48 / 0.2);
+  padding-top: 1rem;
+  color: rgb(15 20 48 / 0.82);
+}
+
+@media (max-width: 900px) {
+  .s-laptop-wrap,
+  .s-agency-sec,
+  .s-tickets {
+    grid-template-columns: 1fr;
+  }
+  .s-lid-sticker {
+    font-size: 0.75rem;
+    padding: 0.45rem 0.65rem;
+  }
+  .s-shape-circle {
+    width: 68px;
+    height: 68px;
+    font-size: 0.6rem;
+  }
+}
+@media (max-width: 520px) {
+  .s-lid {
+    aspect-ratio: 4 / 4.4;
+  }
+  .s-polaroid {
+    width: 52%;
+    translate: -50% -50%;
+  }
+  .s-polaroid-shot {
+    font-size: 6px;
+  }
+  .s-fan {
+    height: 300px;
+  }
+  .s-fan-card {
+    width: 66%;
+    font-size: 7px;
+  }
+}

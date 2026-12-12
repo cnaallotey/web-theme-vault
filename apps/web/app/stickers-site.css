@@ -1,0 +1,263 @@
+/* The little shop drawn all over the page, in plain and dressed-up looks. */
+.s-site {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid var(--s-ink);
+  border-radius: 0.9em;
+  background: #fff;
+  color: var(--s-ink);
+  font-family: var(--s-body);
+  line-height: 1.25;
+  text-align: left;
+}
+.s-site-chrome {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.5em 0.8em;
+  border-bottom: 2px solid var(--s-ink);
+  background: var(--s-paper-2);
+}
+.s-site-dots {
+  display: flex;
+  gap: 0.3em;
+}
+.s-site-dots i {
+  width: 0.62em;
+  height: 0.62em;
+  border: 1.5px solid var(--s-ink);
+  border-radius: 50%;
+  background: var(--s-berry);
+}
+.s-site-dots i + i {
+  background: var(--s-butter);
+}
+.s-site-dots i + i + i {
+  background: var(--s-pine);
+}
+.s-site-url {
+  flex: 1;
+  padding: 0.15em 0.8em;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--s-ink-soft);
+  font-size: 0.75em;
+}
+.s-site-banner {
+  padding: 0.45em 0.6em;
+  font-weight: 700;
+  font-size: 0.78em;
+  text-align: center;
+  white-space: nowrap;
+}
+.s-site-christmas .s-site-banner {
+  background: var(--s-berry);
+  color: #fff;
+}
+.s-site-black-friday .s-site-banner {
+  background: var(--s-ink);
+  color: var(--s-butter);
+}
+.s-site-new-year .s-site-banner {
+  background: linear-gradient(90deg, #26206b, #6b3fa0);
+  color: #ffe08a;
+}
+.s-site-cd {
+  margin-left: 0.4em;
+  padding: 0 0.4em;
+  border-radius: 0.3em;
+  background: rgb(255 255 255 / 0.22);
+  font-variant-numeric: tabular-nums;
+}
+.s-site-body {
+  padding: 0.9em 1.1em 1.1em;
+}
+.s-site-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.7em;
+  border-bottom: 1.5px dashed rgb(15 20 48 / 0.3);
+}
+.s-site-logo {
+  position: relative;
+  font: 860 1.15em/1 var(--s-display);
+}
+.s-site-nav i {
+  margin-left: 1em;
+  font-style: normal;
+  font-size: 0.78em;
+  font-weight: 600;
+}
+.s-site-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 1.1em 0 1em;
+}
+.s-site-h {
+  position: relative;
+  font: 860 1.85em/0.98 var(--s-display);
+  letter-spacing: -0.02em;
+}
+.s-site-btn {
+  position: relative;
+  padding: 0.55em 1.1em;
+  border: 2px solid var(--s-ink);
+  border-radius: 99px;
+  font-weight: 700;
+  font-size: 0.82em;
+  white-space: nowrap;
+  transition:
+    background-color 0.5s,
+    color 0.5s,
+    border-color 0.5s;
+}
+.s-site-christmas .s-site-btn {
+  background: var(--s-berry);
+  border-color: var(--s-berry);
+  color: #fff;
+}
+.s-site-black-friday .s-site-btn {
+  background: var(--s-ink);
+  color: var(--s-butter);
+}
+.s-site-new-year .s-site-btn {
+  background: var(--s-butter);
+}
+.s-site-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7em;
+}
+.s-site-card {
+  position: relative;
+  padding: 0.4em;
+  border: 2px solid var(--s-ink);
+  border-radius: 0.5em;
+  background: #fff;
+}
+.s-site-pic {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 0.3em;
+  background: var(--s-paper-2);
+  transition: background-color 0.5s;
+}
+.s-site-pic-1 {
+  background: #fde9ef;
+}
+.s-site-pic-2 {
+  background: #e3f1fb;
+}
+.s-plant {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke: var(--s-ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.s-plant-leaf {
+  fill: #3fa36f;
+}
+.s-plant-pot {
+  fill: var(--s-butter);
+}
+.s-plant-rim {
+  fill: none;
+}
+.s-site-name {
+  display: block;
+  margin-top: 0.3em;
+  font-size: 0.72em;
+  font-weight: 600;
+}
+.s-orn {
+  position: absolute;
+  pointer-events: none;
+}
+.s-orn-hat {
+  left: -0.75em;
+  top: -1em;
+  width: 1.6em;
+  height: 1.35em;
+  rotate: -20deg;
+}
+.s-orn-party {
+  right: -0.95em;
+  top: -1.3em;
+  width: 1.1em;
+  height: 1.4em;
+  rotate: 15deg;
+}
+.s-orn-lights {
+  left: 0;
+  right: 0;
+  bottom: -0.9em;
+  height: 0.9em;
+}
+.s-orn-holly {
+  right: -1.3em;
+  top: -0.4em;
+  width: 1.4em;
+  height: 1.1em;
+}
+.s-orn-firework {
+  right: -1.9em;
+  top: -1em;
+  width: 1.8em;
+  height: 1.8em;
+}
+.s-orn-pile {
+  left: 5%;
+  right: 5%;
+  top: -0.55em;
+  height: 0.8em;
+}
+.s-orn-tag {
+  right: -0.5em;
+  top: -0.6em;
+  width: 1.6em;
+  height: 1.15em;
+  rotate: 12deg;
+}
+.s-orn-bow {
+  left: 50%;
+  top: -0.8em;
+  width: 1.9em;
+  height: 1.35em;
+  translate: -50% 0;
+}
+.s-site-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.s-site-snow i {
+  position: absolute;
+  width: 0.38em;
+  height: 0.38em;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #bcd7f5;
+}
+.s-site-snow .s-conf {
+  width: 0.3em;
+  height: 0.6em;
+  border-radius: 1px;
+  box-shadow: none;
+}
+.s-conf-0 {
+  background: var(--s-butter) !important;
+}
+.s-conf-1 {
+  background: var(--s-pink) !important;
+}
+.s-conf-2 {
+  background: var(--s-ice) !important;
+}

@@ -1,0 +1,3 @@
+# A theme app extension: the "themejs" app embed adds the script to every page.
+name = "themejs"
+type = "theme"
