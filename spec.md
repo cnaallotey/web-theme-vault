@@ -14,6 +14,8 @@ Dec 4, 2026 · @Charles
 
 > **Changed Dec 12, 2026:** campaigns can repeat every year with a holiday that moves (Easter, Eid, Mothering Sunday, Mother's Day, Father's Day, Black Friday, Ghana Farmers' Day), and a holiday planner shows each site's coming holidays with a nudge when one is near and nothing is planned. Banner views, a Reports page across campaigns and CSV exports also moved into the first release, along with a public help centre (guides, a guide for clients and developer docs) and in-app tips. White label also moved in: an agency can show clients its own name, logo, colour and contact, and leave out the themejs name. So did a WordPress plugin, a Shopify app (both add the script for a pasted site ID) and monthly plans paid through Stripe, in test mode only. Changed lines are marked *(changed Dec 12)*.
 
+> **Proposed Dec 12, 2026 (not decided):** theme suggestions from a scan of the owner's own page, made by Claude. See "Proposed: theme suggestions from a page scan". Nothing is built and the scope is not changed.
+
 ## Overview
 
 A managed platform that adds a holiday or campaign theme to any website with one script tag. A theme can add a banner and effects and restyle the site's own buttons, links and other elements. Owners pick or build a theme, set dates and publish. *(changed Dec 5)* The theme removes itself when it ends.
@@ -237,6 +239,43 @@ It reads the config, checks the dates, then renders the banner, effects and coun
 
 Cloudflare recommends vinext for new Next.js apps, but it has been described as beta. Run `npx vinext check` early, and fall back to the [OpenNext adapter](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/) if something breaks. KV updates are not instant everywhere, so test the 5 minute target, including the off switch.
 
+## Proposed: theme suggestions from a page scan *(proposed Dec 12, not decided)*
+
+> Not in either column of the MVP scope yet, and nothing is built. This section records the proposal so it can be decided; the questions it needs answered are at the end of the open questions, marked *(AI proposal, Dec 12)*.
+
+**Idea:** the owner scans one page of their site, and Claude suggests a theme that fits its layout: colours taken from the site's own brand colours, fonts that match the site, which buttons and headings to restyle, where ornaments go (logo, main button, cart icon) and where the banner sits (for example at the bottom when the header stays fixed at the top). The suggestion opens in the editor as a draft. Nothing goes live until the owner publishes it.
+
+**Flow**
+
+1. In the theme editor, the owner presses "Suggest from my site" and chooses a site.
+2. The site opens in a new tab through the private preview link, as click-to-pick does today. A bar asks the owner to scan the page they are on.
+3. The scan reads an outline of the page and sends it back to the dashboard tab the same way a pick does: the logo, header, menu, main heading, buttons, prices, product cards, cart icon and footer, with each one's position, whether it stays fixed on scroll, its colours and fonts, and its ID or class names in the form a theme accepts.
+4. The App Worker sends the outline to Claude, which returns a theme in the theme format.
+5. The App Worker checks the suggestion like any saved theme (`checkTheme`), applies the readability fixes, and removes any ID or class name that the scan did not find, so nothing can point at an element that is not on the site.
+6. The editor shows the suggestion with its sketch, a list of what was suggested and why, and the usual preview link. The owner edits, saves or discards it.
+
+**Requirements**
+
+- The scan runs only in the owner's browser on a preview link they opened, never for visitors. The visitor script (`theme.js`) does not change and stays under its 15 KB limit; the scan is part of the picker file, which loads only for preview links.
+- A suggestion is a draft. It is never published, scheduled or applied to a site on its own.
+- Every ID or class name in a suggestion must come from the scan. Every colour pair must pass the readability check (4.5:1) after the fixes are applied.
+- The outline holds structure, positions, colours, fonts and names only: no form values, no text typed by visitors, no cookies or storage. Whether it holds the page's visible text (headings, button words) is an open question.
+- Suggestions are limited per account per month, and each scan is recorded in the activity log.
+- If Claude is unavailable, refuses, or returns something that fails the checks, the editor says so in plain words and leaves the theme unchanged.
+- The Claude API key is a secret of the App Worker only. Neither the browser nor the Delivery Worker sees it.
+
+**Architecture notes**
+
+| Part | Layer | Does |
+| --- | --- | --- |
+| Scan | Embed (picker file) | Builds the outline on the owner's page and posts it to the dashboard tab |
+| Outline and suggestion types, the name filter | Shared | The outline's shape, and the check that every suggested name is in the outline |
+| Suggest action | Web (App Worker) | Checks ownership and the monthly limit, calls Claude with structured output in the theme format, runs the checks and returns the draft |
+
+This keeps to the layer order (embed and web both use shared; nothing imports upward).
+
+**Cost** (estimate, not measured): about 10,000 tokens in and 5,000 out per suggestion, roughly $0.10 to $0.20 each on Claude Opus 5.5 at today's prices. A screenshot of the page would help judge the look but needs either a large library in the picker file or a paid screenshot service, so the first version would send the text outline only.
+
 ## Pricing, launch and open questions
 
 **Pricing to test** (proposed, not researched)
@@ -261,6 +300,7 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 - Ornament targets (logo, main button, product cards) are best guesses from common markup, so some sites will need the preview to confirm placement. *(ornaments, Dec 5)*
 - A compromised script would affect every client site, so access to publishing it must be tightly limited.
 - Owners may upload fonts or pictures they have no licence to use on the web. The Files page asks them to check; the platform cannot. *(changed Dec 7)*
+- If theme suggestions are built, a suggestion can look wrong on pages the owner did not scan, and each one costs money whether or not it is kept. The preview link and the monthly limit are the guards. *(AI proposal, Dec 12)*
 
 **Open questions**
 
@@ -297,6 +337,14 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 - [ ] Shopify App Store apps that charge merchants are expected to use Shopify's own billing. Should Shopify stores pay through Shopify, or should the app stay free with payment on themejs? *(added Dec 12)*
 - [ ] Should the Shopify app and the WordPress plugin be listed in the Shopify App Store and the WordPress plugin directory? Each needs an account (not created), a review and a privacy policy page. *(added Dec 12)*
 - [ ] Should a Shopify store be linked to its themejs site through sign-in, instead of pasting the site ID? *(added Dec 12)*
+- [ ] Theme suggestions from a page scan: should they be in the first release, later, or not at all? *(AI proposal, Dec 12)*
+- [ ] May an Anthropic API account and key be created for it? It is a paid resource billed per suggestion, so nothing is created. *(AI proposal, Dec 12)*
+- [ ] Which plans get suggestions, and how many a month? 20 a month per account would be a placeholder. *(AI proposal, Dec 12)*
+- [ ] Which Claude model should it use? Claude Opus 5.5 is the starting point; a cheaper model costs less per suggestion and may suggest less well. *(AI proposal, Dec 12)*
+- [ ] Should the outline include the page's visible text (headings, button words)? It helps the suggestion fit the shop, but it sends more of the site's content to Anthropic. Leaving it out would be the placeholder. *(AI proposal, Dec 12)*
+- [ ] What should the privacy policy and terms say about page outlines sent to Anthropic, and should owners have to agree before their first scan? *(AI proposal, Dec 12)*
+- [ ] Should a suggestion also pick the holiday, or only style a theme for the holiday the owner chose? Only the chosen holiday would be the placeholder. *(AI proposal, Dec 12)*
+- [ ] Should clients or agency editors be able to ask for suggestions, or only owners and publishers? *(AI proposal, Dec 12)*
 - [ ] Marketplace: who can sell themes? *(added Dec 5)*
 - [ ] Marketplace: what commission does the platform take? *(added Dec 5)*
 - [ ] Marketplace: how are sellers paid out? *(added Dec 5)*
