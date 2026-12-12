@@ -5,8 +5,6 @@ import {
   DECORATIONS,
   ELEMENT_TARGETS,
   FILTERS,
-  FONT_IDS,
-  FONTS,
   FONT_WEIGHTS,
   HOVER_EFFECTS,
   LIMITS,
@@ -18,7 +16,9 @@ import {
   type ElementStyle,
   type ElementTarget,
 } from "@theme/shared";
-import { ColorInput, Toggle } from "./controls";
+import { ColorInput, NumberField, TextButton, Toggle, useFocusAfterChange } from "./controls";
+import { FontField } from "./PopupEditor";
+import { SelectorField } from "./SelectorField";
 import { Field, inputClass } from "./ui";
 
 /**
@@ -39,6 +39,7 @@ const TARGET_LABELS: Record<ElementTarget, string> = {
   prices: "Prices",
   cards: "Product cards",
   selection: "Selected text",
+  custom: "An element you pick",
 };
 
 const TARGET_HINTS: Partial<Record<ElementTarget, string>> = {
@@ -70,6 +71,7 @@ const FIELDS: Record<ElementTarget, Group> = {
   prices: { style: ["color", "background", "borderRadius", ...TEXT] },
   cards: { style: ["background", "color", ...BORDER, ...SHADOW, "hover", "hoverBorderColor", ...DECORATE], decoration: true },
   selection: { style: ["background", "color"] },
+  custom: { style: ["background", "color", ...BORDER, ...SHADOW, ...TEXT, "underline", "underlineColor", ...BOX_HOVER, "filter", ...DECORATE], decoration: true },
 };
 
 const STYLE_LABELS: Record<StyleKey, string> = {
@@ -107,7 +109,6 @@ const WORDS: Partial<Record<StyleKey, readonly (readonly [string, string])[]>> =
   underline: UNDERLINES.map((v) => [v, v === "none" ? "no underline" : v]),
   hover: HOVER_EFFECTS.map((v) => [v, { none: "nothing", lift: "lifts up", grow: "grows a little", glow: "glows (accent colour)", tilt: "tilts" }[v]]),
   filter: FILTERS.map((v) => [v, v]),
-  font: FONT_IDS.map((v) => [v, FONTS[v].name]),
 };
 
 const DECORATION_LABELS: Record<Decoration, string> = {
@@ -157,10 +158,12 @@ function defaultRule(target: ElementTarget, accent: string): ElementRule {
       return { target, style: { borderColor: accent, borderWidth: 2, borderStyle: "solid" } };
     case "selection":
       return { target, style: { background: accent, color: "#ffffff" } };
+    case "custom":
+      return { target, selector: "", style: { borderColor: accent, borderWidth: 2, borderStyle: "solid" } };
   }
 }
 
-function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: ElementRule) => void }) {
+function RuleEditor({ rule, onChange, at }: { rule: ElementRule; onChange: (r: ElementRule) => void; at: string }) {
   const { style: keys, decoration } = FIELDS[rule.target];
   const set = (key: StyleKey, value: unknown) => {
     const style = { ...rule.style } as Record<string, unknown>;
@@ -172,23 +175,26 @@ function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: Eleme
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {keys.map((key) => {
         if (COLOR_KEYS.has(key)) {
-          return <ColorInput key={key} optional label={STYLE_LABELS[key]} value={rule.style[key] as string | undefined} onChange={(v) => set(key, v)} />;
+          return <ColorInput key={key} optional path={`${at}.style.${key}`} label={STYLE_LABELS[key]} value={rule.style[key] as string | undefined} onChange={(v) => set(key, v)} />;
+        }
+        if (key === "font") {
+          return <FontField key={key} label={STYLE_LABELS[key]} value={rule.style.font} onChange={(v) => set(key, v)} />;
         }
         const max = NUMBER_MAX[key];
         if (max !== undefined) {
           return (
-            <Field key={key} label={STYLE_LABELS[key]}>
-              <input
-                type="number"
-                min={0}
-                max={max}
-                step={1}
-                className={inputClass}
-                value={(rule.style[key] as number | undefined) ?? ""}
-                placeholder="site default"
-                onChange={(e) => set(key, e.target.value === "" ? undefined : Number(e.target.value))}
-              />
-            </Field>
+            <NumberField
+              key={key}
+              optional
+              label={STYLE_LABELS[key]}
+              hint={`0 to ${max}. Empty keeps the site's own.`}
+              path={`${at}.style.${key}`}
+              min={0}
+              max={max}
+              value={rule.style[key] as number | undefined}
+              placeholder="site default"
+              onChange={(v) => set(key, v)}
+            />
           );
         }
         return (
@@ -224,28 +230,76 @@ function RuleEditor({ rule, onChange }: { rule: ElementRule; onChange: (r: Eleme
   );
 }
 
+const PRESETS: readonly ElementTarget[] = ELEMENT_TARGETS.filter((t) => t !== "custom");
+
 export function ElementsEditor({ rules, accent, onChange }: { rules: ElementRule[]; accent: string; onChange: (rules: ElementRule[]) => void }) {
-  const ruleFor = (t: ElementTarget) => rules.find((r) => r.target === t);
-  const setRule = (t: ElementTarget, r: ElementRule | undefined) => {
-    const others = rules.filter((x) => x.target !== t);
-    onChange(r ? [...others, r].sort((a, b) => ELEMENT_TARGETS.indexOf(a.target) - ELEMENT_TARGETS.indexOf(b.target)) : others);
-  };
+  const presets = rules.filter((r) => r.target !== "custom");
+  const customs = rules.filter((r) => r.target === "custom");
+  const full = rules.length >= LIMITS.elementRules;
+  // Preset groups in their fixed order, then the owner's own elements in the order they were added.
+  const emit = (p: ElementRule[], c: ElementRule[]) => onChange([...p.sort((a, b) => PRESETS.indexOf(a.target) - PRESETS.indexOf(b.target)), ...c]);
+  const setPreset = (t: ElementTarget, r: ElementRule | undefined) => emit([...presets.filter((x) => x.target !== t), ...(r ? [r] : [])], customs);
+  const setCustom = (i: number, r: ElementRule | undefined) => emit(presets, r ? customs.map((x, j) => (j === i ? r : x)) : customs.filter((_, j) => j !== i));
+  // Where a rule sits in the saved list, which is how the theme check names it.
+  const at = (r: ElementRule) => `elements[${rules.indexOf(r)}]`;
+  const { root, focusNext } = useFocusAfterChange();
   return (
-    <>
+    <div className="space-y-3" ref={root}>
       <p className="text-xs text-slate-500">
         Restyles the site&apos;s own elements while the campaign runs. Sites vary, so check the preview before publishing. Up to {LIMITS.elementRules} groups.
       </p>
-      {ELEMENT_TARGETS.map((target) => {
-        const rule = ruleFor(target);
-        const full = !rule && rules.length >= LIMITS.elementRules;
+      {PRESETS.map((target) => {
+        const rule = presets.find((r) => r.target === target);
         return (
           <div key={target} className="a-target">
-            <Toggle label={TARGET_LABELS[target]} checked={!!rule} disabled={full} onChange={(on) => setRule(target, on ? defaultRule(target, accent) : undefined)} />
+            <Toggle label={TARGET_LABELS[target]} checked={!!rule} disabled={!rule && full} onChange={(on) => setPreset(target, on ? defaultRule(target, accent) : undefined)} />
             {rule && TARGET_HINTS[target] && <p className="text-xs text-slate-500">{TARGET_HINTS[target]}</p>}
-            {rule && <RuleEditor rule={rule} onChange={(r) => setRule(target, r)} />}
+            {rule && <RuleEditor rule={rule} at={at(rule)} onChange={(r) => setPreset(target, r)} />}
           </div>
         );
       })}
-    </>
+      {customs.map((rule, i) => (
+        <div key={i} className="a-target space-y-3" role="group" aria-labelledby={`own-element-${i}`}>
+          <div className="flex items-center justify-between gap-2">
+            <p id={`own-element-${i}`} className="text-sm font-semibold text-slate-800" tabIndex={-1} data-focus={`own-element-${i}`}>
+              {rule.selector ? `Your element ${rule.selector}` : `Your element ${i + 1}`}
+            </p>
+            <TextButton
+              danger
+              label={`Remove your element ${rule.selector || i + 1}`}
+              onClick={() => {
+                focusNext("add-element");
+                setCustom(i, undefined);
+              }}
+            >
+              Remove
+            </TextButton>
+          </div>
+          <SelectorField
+            path={`${at(rule)}.selector`}
+            value={rule.selector ?? ""}
+            onChange={(v) => setCustom(i, { ...rule, selector: v })}
+            hint="Use #name for an ID or .name for a class, or pick the element on your site. Every element with that ID or class is restyled."
+          />
+          <RuleEditor rule={rule} at={at(rule)} onChange={(r) => setCustom(i, r)} />
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={full}
+          data-focus="add-element"
+          data-focus-fallback
+          onClick={() => {
+            focusNext(`own-element-${customs.length}`);
+            emit(presets, [...customs, defaultRule("custom", accent)]);
+          }}
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+        >
+          Add an element of your own
+        </button>
+        <span className="text-xs text-slate-500">{full ? `A theme can restyle up to ${LIMITS.elementRules} groups.` : "Restyle one element, or one kind, by its ID or class."}</span>
+      </div>
+    </div>
   );
 }

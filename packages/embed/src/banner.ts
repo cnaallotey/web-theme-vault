@@ -58,6 +58,8 @@ export interface BannerOptions {
   onClose: () => void;
   /** The countdown reached zero and took the banner away (`end: "banner"`). */
   onEnd?: () => void;
+  /** Click reports: "b" for the link, "c" for copying the promo code. */
+  onEvent?: (e: "b" | "c") => void;
 }
 
 export interface RenderedBanner {
@@ -186,7 +188,7 @@ export function renderBanner(root: ShadowRoot, banner: Banner, countdown: Countd
     if (tick()) timers.push((clock = setInterval(tick, 1000)));
   }
 
-  if (banner.promo) bar.append(promoNode(doc, banner.promo));
+  if (banner.promo) bar.append(promoNode(doc, banner.promo, () => o.onEvent?.("c")));
 
   // Re-checked at render time even though the config was validated.
   const href = banner.link ? safeHttpUrl(banner.link.url) : null;
@@ -196,6 +198,7 @@ export function renderBanner(root: ShadowRoot, banner: Banner, countdown: Countd
     a.rel = "noopener noreferrer";
     if (banner.newTab) a.target = "_blank";
     if (banner.linkStyle === "button") a.className = "btn";
+    a.addEventListener("click", () => o.onEvent?.("b"));
     bar.append(a);
   }
 

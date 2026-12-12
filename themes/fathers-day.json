@@ -1,0 +1,102 @@
+{
+  "id": "fathers-day",
+  "name": "Father's Day",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled. The date differs by country and moves each year, so set new campaign dates each year rather than repeating.",
+  "document": {
+    "accent": "#1d4ed8",
+    "banner": {
+      "text": "Happy Father's Day! Gifts for the best dad.",
+      "position": "top",
+      "background": "#1e3a8a",
+      "color": "#ffffff",
+      "icon": "placeholder/fathers-day/necktie.svg",
+      "link": {
+        "url": "https://example.com/for-dad",
+        "label": "Shop gifts for dad"
+      }
+    },
+    "particles": {
+      "kind": "confetti",
+      "density": "low",
+      "colors": [
+        "#93c5fd",
+        "#1d4ed8",
+        "#facc15"
+      ]
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#1d4ed8",
+          "color": "#ffffff",
+          "borderColor": "#1d4ed8",
+          "hoverBackground": "#1e3a8a",
+          "borderRadius": 6,
+          "shadow": "hard",
+          "shadowColor": "#1e3a8a"
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#1d4ed8",
+          "hoverColor": "#1e3a8a"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#1e3a8a"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#eff6ff",
+          "color": "#1e3a8a",
+          "decorationColor": "#dbeafe"
+        },
+        "decoration": "gingham"
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#1e3a8a",
+          "color": "#dbeafe"
+        }
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "necktie",
+        "target": "main-heading",
+        "anchor": "top-left",
+        "size": 24,
+        "rotate": -12,
+        "motion": "sway"
+      },
+      {
+        "art": "gift-box",
+        "target": "product-cards",
+        "anchor": "bottom-right",
+        "size": 40,
+        "rotate": -8,
+        "colors": [
+          "#1d4ed8",
+          "#1e40af",
+          "#3b82f6",
+          "#facc15",
+          "#f59e0b"
+        ]
+      },
+      {
+        "art": "star",
+        "target": "logo",
+        "anchor": "top-right",
+        "size": 22,
+        "motion": "twinkle"
+      }
+    ]
+  }
+}

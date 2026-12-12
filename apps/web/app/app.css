@@ -346,6 +346,33 @@
   color: var(--s-ink-soft);
   font-size: 0.82rem;
 }
+/* The label and its control inside a field (Dec 12): hints and errors sit after it, outside the label. */
+.a-field-label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.a-field-error {
+  color: #b42318;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.a-field-error::before {
+  content: "! ";
+  font-weight: 800;
+}
+.a-field[data-invalid] .a-input {
+  border-color: #b42318;
+  box-shadow: 0 0 0 1px #b42318;
+}
+.a-count {
+  color: var(--s-ink-soft);
+  font-size: 0.78rem;
+}
+.a-count[data-near] {
+  color: #9a3412;
+  font-weight: 650;
+}
 .a-input {
   width: 100%;
   min-width: 0;
@@ -472,8 +499,19 @@ textarea.a-input {
   .a-nametag {
     display: none;
   }
+  /* Six tabs do not fit a phone: the row scrolls sideways, and the current tab is scrolled into view. */
+  .a-tabs {
+    gap: 0.3rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .a-tabs::-webkit-scrollbar {
+    display: none;
+  }
   .a-tab {
-    padding-inline: 1rem;
+    flex: none;
+    padding-inline: 0.85rem;
+    font-size: 0.92rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -482,4 +520,14 @@ textarea.a-input {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* A field's warning (Dec 12): worth knowing, does not stop saving. */
+.a-field-warning {
+  padding: 0.3rem 0.55rem;
+  border-left: 4px solid #f59e0b;
+  border-radius: 4px;
+  background: #fffbeb;
+  color: #7c2d12;
+  font-size: 0.85rem;
 }

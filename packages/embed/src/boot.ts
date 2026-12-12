@@ -1,9 +1,11 @@
 import { activeCampaign, hasPendingCampaign, isPreviewToken, isValidSiteId, type SiteConfig } from "@theme/shared";
 import { fetchConfig, type LoadedConfig } from "./fetch-config";
 import { isExcludedPath } from "./paths";
-import { sendPing } from "./ping";
+import { eventSender, sendPing } from "./ping";
 import { renderCampaign } from "./render";
-import { claimPing, clearPreviewToken, isDismissed, isPopupSeen, readPreviewToken, setDismissed, setPopupSeen } from "./storage";
+import { withPart } from "./lazy";
+import { loadPicker } from "./picker-loader";
+import { claimPing, clearPreviewToken, isDismissed, isPopupSeen, readPickFlag, readPreviewToken, setDismissed, setPopupSeen } from "./storage";
 
 const FLAG = "__themePlatformLoaded";
 const TIMEOUT_MS = 8000;
@@ -65,6 +67,9 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
       }
     }
     const url = previewToken ? `${base}/v1/preview/${previewToken}` : liveUrl;
+    // Click-to-pick: only on a working preview link, so a made-up link shows nothing.
+    const token = previewToken;
+    const stopPicker = token && readPickFlag(w) ? withPart(loadPicker(w, base), (p) => p.start({ win: w, token })) : undefined;
     loaded ??= await fetchConfig(url, siteId, fetchImpl, timeout);
     if (!loaded) return null;
 
@@ -87,6 +92,7 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
       c?.teardown();
     };
     const stop = () => {
+      stopPicker?.();
       if (ticker) w.clearInterval(ticker);
       if (refresher) w.clearInterval(refresher);
       ticker = refresher = undefined;
@@ -118,6 +124,7 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
             onPopupShown: () => {
               if (!previewToken) setPopupSeen(w, campaign.id, campaign.theme.popup?.frequency);
             },
+            onEvent: previewToken ? undefined : eventSender(base, siteId, campaign.id, fetchImpl),
           }),
         };
       } catch {

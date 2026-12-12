@@ -6,6 +6,7 @@
  * single-colour SVG layers drawn as CSS masks, so a theme can recolour every
  * layer without any SVG markup ever being inserted into the page.
  */
+import { HOLIDAY_ART } from "./holiday-art";
 
 /**
  * Parts of the site an ornament can attach to. Found by the embed script's own
@@ -121,6 +122,25 @@ export const ART_SHAPES = {
   garland: -3,
   "shopping-bag": 5,
   "price-burst": 3,
+  // Holidays, added Dec 7 (holiday-art.ts).
+  heart: 3,
+  rose: 3,
+  pumpkin: 4,
+  bat: 3,
+  ghost: 4,
+  "spider-web": 3,
+  "witch-hat": 4,
+  egg: 4,
+  "bunny-ears": 4,
+  tulip: 3,
+  crescent: 3,
+  lantern: 4,
+  "ghana-flag": 5,
+  kente: -4,
+  "cocoa-pod": 4,
+  necktie: 3,
+  // The owner's own uploaded picture, drawn as it is: no layers to recolour (Dec 7).
+  picture: 0,
 } as const;
 
 export type OrnamentArtId = keyof typeof ART_SHAPES;
@@ -128,7 +148,8 @@ export const ORNAMENT_ART_IDS = Object.keys(ART_SHAPES) as OrnamentArtId[];
 export const artLayerCount = (id: OrnamentArtId): number => Math.abs(ART_SHAPES[id]);
 export const isEdgeArt = (id: OrnamentArtId): boolean => ART_SHAPES[id] < 0;
 
-export const ORNAMENT_ART: Record<OrnamentArtId, OrnamentArt> = {
+// Object.assign marked pure, not a spread, so bundles that never use the table (theme.js) can drop it.
+export const ORNAMENT_ART: Record<OrnamentArtId, OrnamentArt> = /* @__PURE__ */ Object.assign({
   "snow-pile": {
     name: "Snow pile",
     layers: [
@@ -412,7 +433,16 @@ export const ORNAMENT_ART: Record<OrnamentArtId, OrnamentArt> = {
     sink: 0.2,
     defaults: { target: "primary-button", anchor: "top-right", size: 40, unit: "px", rotate: 12, motion: "bounce" },
   },
-};
+} satisfies Record<string, OrnamentArt>, HOLIDAY_ART, {
+  // The owner's own uploaded picture (Dec 7): no layers to recolour, drawn from Ornament.image.
+  picture: {
+    name: "Your own picture",
+    layers: [],
+    aspect: 1,
+    sink: 0,
+    defaults: { target: "logo", anchor: "top-right", size: 48, unit: "px" },
+  },
+} satisfies Record<string, OrnamentArt>);
 
 /** Path of one art layer, relative to the delivery origin. */
 export const artLayerPath = (art: OrnamentArtId, index: number) => `/art/${art}/${index + 1}.svg`;
@@ -448,6 +478,8 @@ export interface Ornament {
   opacity?: number;
   /** A soft drop shadow under the picture. */
   shadow?: boolean;
+  /** Required when `art` is "picture", and only then: an uploaded picture, see isUploadImageKey. */
+  image?: string;
 }
 
 /** A new ornament with the art's own placement. */

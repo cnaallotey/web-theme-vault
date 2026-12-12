@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { describeThemeProblem } from "@theme/shared";
 import type { ActionResult } from "../lib/next/action-result";
 
 /**
@@ -8,9 +9,9 @@ import type { ActionResult } from "../lib/next/action-result";
  * buttons and sticker badges. Styles live in app/app.css.
  */
 
-export function Card({ title, children, aside }: { title?: string; children: ReactNode; aside?: ReactNode }) {
+export function Card({ title, children, aside, id }: { title?: string; children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
-    <section className="a-card">
+    <section className="a-card" id={id}>
       {(title || aside) && (
         <div className="a-card-head">
           {title && <h2 className="a-card-title">{title}</h2>}
@@ -59,15 +60,11 @@ export function Button({
 
 export const inputClass = "a-input";
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
-  return (
-    <label className="a-field">
-      <span className="a-label">{label}</span>
-      {children}
-      {hint && <span className="a-hint">{hint}</span>}
-    </label>
-  );
-}
+/** The labelled field, a client component so hints and errors can be tied to the control (Dec 12). */
+export { Field } from "./Field";
+
+/** Theme check errors in plain words (Dec 12); other details as they are. */
+const readable = (d: string) => (/^(?:theme|settings)[.[:]/.test(d) ? describeThemeProblem(d).text : d);
 
 export function Result({ result }: { result: ActionResult<unknown> }) {
   if (!result.message) return null;
@@ -77,7 +74,7 @@ export function Result({ result }: { result: ActionResult<unknown> }) {
       {result.details && result.details.length > 0 && (
         <ul>
           {result.details.map((d) => (
-            <li key={d}>{d}</li>
+            <li key={d}>{readable(d)}</li>
           ))}
         </ul>
       )}

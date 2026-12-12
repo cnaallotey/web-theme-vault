@@ -1,12 +1,13 @@
-import { isAssetKey, isPreviewToken, isValidSiteId, previewConfigKey, siteConfigKey } from "@theme/shared";
+import { isAssetKey, isFontKey, isPreviewToken, isValidSiteId, previewConfigKey, siteConfigKey } from "@theme/shared";
 import { CONFIG_CACHE, CORS, KV_CACHE_TTL } from "./http";
+import { countEvent } from "./event";
 import { ping } from "./ping";
 
 /**
  * Delivery Worker routes (spec):
  *   GET  /theme.js            static asset (packages/embed/dist), never reaches this code
  *   GET  /v1/config/:siteId   published config from KV, plus the server's clock
- *   GET  /v1/assets/:key      artwork from R2
+ *   GET  /v1/assets/:key      artwork from R2: built-in, and uploaded pictures and fonts under u/
  *   GET  /v1/preview/:token   draft config behind a private, expiring preview link
  *   POST /v1/ping             install detection: writes only sites.last_seen_at
  */
@@ -21,6 +22,11 @@ const ASSET_TYPES: Record<string, string> = {
   webp: "image/webp",
   gif: "image/gif",
   svg: "image/svg+xml",
+  // Uploaded fonts (changed Dec 7).
+  woff2: "font/woff2",
+  woff: "font/woff",
+  ttf: "font/ttf",
+  otf: "font/otf",
 };
 
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
@@ -58,7 +64,7 @@ async function getPreview(token: string | undefined, env: Env): Promise<Response
 
 async function getAsset(rawKey: string | undefined, env: Env): Promise<Response> {
   const key = rawKey ?? "";
-  if (!isAssetKey(key)) return notFound("public, max-age=300");
+  if (!isAssetKey(key) && !isFontKey(key)) return notFound("public, max-age=300");
   const object = await env.ARTWORK.get(key);
   if (!object) return notFound("public, max-age=300");
   const ext = key.slice(key.lastIndexOf(".") + 1);
@@ -93,6 +99,7 @@ export async function handle(request: Request, env: Env, now = new Date()): Prom
   }
 
   if (request.method === "POST" && pathname === "/v1/ping") return ping(request, env, now);
+  if (request.method === "POST" && pathname === "/v1/event") return countEvent(request, env, now);
 
   return json({ error: "not_found" }, 404);
 }

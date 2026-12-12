@@ -1,18 +1,23 @@
 "use client";
 
-import { checkTheme, type ThemeDocument } from "@theme/shared";
+import { applyContrastFix, checkTheme, describeThemeProblems, themeContrastIssues, type ContrastIssue, type ThemeDocument } from "@theme/shared";
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { record, redo, startHistory, undo } from "../lib/client/history";
-import { fromLocalInput, timeZoneName, toLocalInput } from "../lib/client/time";
-import { resetSection, sectionChanged, type SectionId } from "../lib/client/theme-sections";
+import { resetSection, sameTheme, sectionChanged, type SectionId } from "../lib/client/theme-sections";
+import { Announcer, EditorSection, ProblemSummary, ReadabilityNotes, SectionNav, StatusContext, goTo } from "./EditorStatus";
+import { ProblemsContext } from "./Field";
 import { BannerSection, CountdownSection } from "./BannerEditor";
 import { BrandPalette, EditorToolbar, ResetButton } from "./BuilderTools";
-import { ColorInput, PaletteContext, Section, Toggle } from "./controls";
+import { ColorInput, PaletteContext, Toggle } from "./controls";
+import type { ThemeSectionId } from "@theme/shared";
 import { EffectSection } from "./EffectEditor";
 import { ElementsEditor } from "./ElementsEditor";
+import { PickProvider, type PickTarget } from "./Pick";
 import { OrnamentsEditor } from "./OrnamentsEditor";
+import { LogoSection } from "./LogoEditor";
 import { FontFaces, PopupSection } from "./PopupEditor";
-import { Field, inputClass } from "./ui";
+import { UploadsProvider } from "./Uploads";
+import type { Upload } from "../lib/server/uploads";
 
 /**
  * Edits a theme document: banner, countdown, effect, accent colour, ornaments
@@ -35,7 +40,9 @@ const isTyping = (t: EventTarget) => t instanceof HTMLTextAreaElement || (t inst
 /**
  * `initial` is the saved version: sections can be reset to it. `artBase` is the
  * delivery origin, so ornament pictures can be shown while editing. `palette`
- * turns on the account's brand colours; `fileName` names downloaded theme files.
+ * turns on the account's brand colours; `fileName` names downloaded theme files;
+ * `pick` turns on click-to-pick for ornaments and site elements; `uploads` are
+ * the account's own pictures and fonts.
  */
 export function ThemeEditor({
   initial,
@@ -43,12 +50,17 @@ export function ThemeEditor({
   artBase,
   palette: savedPalette,
   fileName = "theme",
+  pick,
+  uploads = [],
 }: {
   initial: ThemeDocument;
   name?: string;
   artBase?: string;
   palette?: string[];
   fileName?: string;
+  /** Where click-to-pick can open: the campaign's site, or the account's sites. */
+  pick?: PickTarget;
+  uploads?: Upload[];
 }) {
   const [history, setHistory] = useState(() => startHistory(initial));
   const [palette, setPalette] = useState(savedPalette ?? []);
@@ -56,6 +68,25 @@ export function ThemeEditor({
   const mounted = useMounted();
   const initialIcon = initial.banner?.icon;
   const check = useMemo(() => checkTheme(doc), [doc]);
+  const problems = useMemo(() => (check.ok ? [] : describeThemeProblems(check.errors)), [check]);
+  const issues = useMemo(() => themeContrastIssues(doc), [doc]);
+  const problemMap = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of problems) if (!m.has(p.path)) m.set(p.path, p.text);
+    return m;
+  }, [problems]);
+  const [said, setSaid] = useState("");
+  const dirty = !sameTheme(doc, initial);
+  // Leaving with changes that are not saved asks first (Dec 12). Saving refreshes `initial`, which clears it.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const accent = doc.accent ?? "#c62828";
   const update = (patch: Partial<ThemeDocument>) =>
     setHistory((h) => {
@@ -65,6 +96,26 @@ export function ThemeEditor({
     });
   /** A whole new document as its own undo step: imports and resets. */
   const replace = (next: ThemeDocument) => setHistory((h) => record(h, next, Date.now(), 0));
+  const fix = (issue: ContrastIssue) => {
+    replace(applyContrastFix(doc, issue));
+    setSaid(`${issue.what} now uses ${issue.fix === "#ffffff" ? "white" : "dark"} text.`);
+    // The button goes away with the warning, so focus moves to the colour it changed.
+    requestAnimationFrame(() => goTo(issue.path, issue.section));
+  };
+  const doUndo = () => {
+    setSaid(history.past.length ? "Undone." : "Nothing to undo.");
+    setHistory(undo);
+  };
+  const doRedo = () => {
+    setSaid(history.future.length ? "Redone." : "Nothing to redo.");
+    setHistory(redo);
+  };
+  // Clears the announcement so the same words can be said again.
+  useEffect(() => {
+    if (!said) return;
+    const t = setTimeout(() => setSaid(""), 2500);
+    return () => clearTimeout(t);
+  }, [said]);
   const resetAside = (id: SectionId, label: string) => (
     <ResetButton show={sectionChanged(doc, initial, id)} onReset={() => replace(resetSection(doc, initial, id))} section={label} />
   );
@@ -74,11 +125,27 @@ export function ThemeEditor({
     const key = e.key.toLowerCase();
     if (key !== "z" && key !== "y") return;
     e.preventDefault();
-    setHistory((h) => (key === "y" || e.shiftKey ? redo(h) : undo(h)));
+    if (key === "y" || e.shiftKey) doRedo();
+    else doUndo();
+  };
+
+  const on: Partial<Record<ThemeSectionId, boolean>> = {
+    accent: doc.accent !== undefined,
+    banner: !!doc.banner,
+    countdown: !!doc.countdown,
+    popup: !!doc.popup,
+    effect: !!doc.particles,
+    ornaments: !!doc.ornaments?.length,
+    elements: !!doc.elements?.length,
+    logo: !!doc.logo,
   };
 
   return (
+    <StatusContext.Provider value={{ problems, issues, fix }}>
+    <ProblemsContext.Provider value={problemMap}>
     <PaletteContext.Provider value={palette}>
+    <UploadsProvider initial={uploads} base={artBase}>
+    <PickProvider target={pick}>
     <div className="a-editor" onKeyDown={onKeyDown}>
       <input type="hidden" name={name} value={JSON.stringify(doc)} />
       <FontFaces base={artBase} />
@@ -86,71 +153,44 @@ export function ThemeEditor({
       <EditorToolbar
         canUndo={history.past.length > 0}
         canRedo={history.future.length > 0}
-        onUndo={() => setHistory(undo)}
-        onRedo={() => setHistory(redo)}
+        onUndo={doUndo}
+        onRedo={doRedo}
         doc={doc}
         name={fileName}
         onImport={replace}
       />
       {savedPalette && <BrandPalette palette={palette} onChange={setPalette} suggestion={accent} />}
+      <Announcer message={said} />
+      <SectionNav on={on} />
+      {dirty && <p className="a-hint a-unsaved">You have changes that are not saved yet.</p>}
 
-      <Section title="Accent colour" aside={resetAside("accent", "accent colour")}>
+      <EditorSection id="accent" title="Accent colour" aside={resetAside("accent", "accent colour")}>
         <Toggle label="Give the site an accent colour (CSS variable --theme-accent)" checked={doc.accent !== undefined} onChange={(on) => update({ accent: on ? accent : undefined })} />
         {doc.accent !== undefined && <ColorInput label="Accent" value={doc.accent} onChange={(v) => update({ accent: v })} />}
-      </Section>
+      </EditorSection>
 
       <BannerSection doc={doc} update={update} accent={accent} initialIcon={initialIcon} aside={resetAside("banner", "banner")} />
       <CountdownSection doc={doc} update={update} mounted={mounted} aside={resetAside("countdown", "countdown")} />
       <PopupSection doc={doc} update={update} accent={accent} initialIcon={initialIcon ?? initial.popup?.icon} aside={resetAside("popup", "popup")} />
       <EffectSection doc={doc} update={update} aside={resetAside("effect", "effect")} />
 
-      <Section title="Ornaments" aside={resetAside("ornaments", "ornaments")}>
+      <EditorSection id="ornaments" title="Ornaments" aside={resetAside("ornaments", "ornaments")}>
         <OrnamentsEditor value={doc.ornaments ?? []} artBase={artBase} onChange={(o) => update({ ornaments: o.length ? o : undefined })} />
-      </Section>
+      </EditorSection>
 
-      <Section title="Site elements" aside={resetAside("elements", "site elements")}>
+      <EditorSection id="elements" title="Site elements" aside={resetAside("elements", "site elements")}>
+        <ReadabilityNotes section="elements" />
         <ElementsEditor rules={doc.elements ?? []} accent={accent} onChange={(r) => update({ elements: r.length ? r : undefined })} />
-      </Section>
+      </EditorSection>
 
-      {!check.ok && (
-        <div role="alert" className="a-note a-note-warn">
-          <p>Fix these before saving:</p>
-          <ul>
-            {check.errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <LogoSection doc={doc} update={update} aside={resetAside("logo", "holiday logo")} />
+
+      <ProblemSummary />
     </div>
+    </PickProvider>
+    </UploadsProvider>
     </PaletteContext.Provider>
-  );
-}
-
-/** Start and end dates, typed in the owner's time zone and sent as UTC. */
-export function DateRange({ startsAt, endsAt }: { startsAt: string | null; endsAt: string | null }) {
-  const mounted = useMounted();
-  const [start, setStart] = useState(startsAt);
-  const [end, setEnd] = useState(endsAt);
-  return (
-    <div className="space-y-3">
-      <input type="hidden" name="startsAt" value={start ?? ""} />
-      <input type="hidden" name="endsAt" value={end ?? ""} />
-      {mounted ? (
-        <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Starts">
-              <input type="datetime-local" className={inputClass} value={toLocalInput(start)} onChange={(e) => setStart(fromLocalInput(e.target.value))} />
-            </Field>
-            <Field label="Ends" hint="The theme removes itself at this moment.">
-              <input type="datetime-local" className={inputClass} value={toLocalInput(end)} onChange={(e) => setEnd(fromLocalInput(e.target.value))} />
-            </Field>
-          </div>
-          <p className="text-xs text-slate-500">Times are in your time zone ({timeZoneName()}) and saved as UTC.</p>
-        </>
-      ) : (
-        <p className="text-sm text-slate-500">Loading dates…</p>
-      )}
-    </div>
+    </ProblemsContext.Provider>
+    </StatusContext.Provider>
   );
 }

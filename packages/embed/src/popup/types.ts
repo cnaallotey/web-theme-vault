@@ -18,6 +18,8 @@ export interface PopupOptions {
   reduceMotion: boolean;
   /** Called once, when the popup appears, so it can be remembered. */
   onShown: () => void;
+  /** Click reports: "p" for the button, "c" for copying the promo code. */
+  onEvent?: (e: "p" | "c") => void;
 }
 
 export interface PopupPart {

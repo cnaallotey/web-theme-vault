@@ -1,8 +1,11 @@
-import type { ThemeDocument } from "@theme/shared";
+import type { HolidayKey, ThemeDocument } from "@theme/shared";
+import type { Role } from "./roles";
 
 export interface Bindings {
   DB: D1Database;
   CONFIG_KV: KVNamespace;
+  /** Built-in artwork and owners' uploaded files (under u/). */
+  ARTWORK: R2Bucket;
 }
 
 /** Plain-text settings from wrangler.jsonc "vars". */
@@ -17,6 +20,15 @@ export interface AppVars {
   MAIL_FROM?: string;
   /** Local only: where a site with the domain "localhost" is served, for preview links. */
   LOCALHOST_SITE_ORIGIN?: string;
+  /** The Shopify app's client ID (Dec 12). Placeholder until the app exists in a Shopify Partner account. */
+  SHOPIFY_API_KEY?: string;
+  /** The Shopify app's secret, a Worker secret. */
+  SHOPIFY_API_SECRET?: string;
+}
+
+/** Someone an agency invited to see a client's sites, signed in on the client pages (Dec 7). */
+export interface ClientSession {
+  email: string;
 }
 
 export interface Session {
@@ -24,6 +36,8 @@ export interface Session {
   accountId: string;
   email: string;
   accountName: string;
+  /** What this person may do in the account (Dec 11). */
+  role: Role;
 }
 
 export interface Site {
@@ -32,6 +46,10 @@ export interface Site {
   excludePaths: string[];
   lastSeenAt: string | null;
   createdAt: string;
+  /** The agency's client this site belongs to, if any (Dec 7). */
+  clientId: string | null;
+  /** The holidays this site plans for (Dec 12); null means all of them. */
+  holidays: HolidayKey[] | null;
 }
 
 export interface Theme {
@@ -54,8 +72,14 @@ export interface Campaign {
   settings: ThemeDocument;
   startsAt: string | null;
   endsAt: string | null;
+  /** "yearly" when it comes back every year on the same dates. */
+  repeat: "yearly" | null;
+  /** With repeat: a moving holiday the yearly runs follow (Dec 12). */
+  holiday: HolidayKey | null;
   status: CampaignStatus;
   state: CampaignState;
+  /** The group it was made in, when put on several sites at once (Dec 11). */
+  groupId: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -37,6 +37,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+
+/** Config fetches only: since Dec 12 the script also posts a banner view. */
+const configFetches = (f: { mock: { calls: unknown[][] } }) => f.mock.calls.filter(([url]) => String(url).includes("/v1/config/")).length;
 describe("preview links", () => {
   it("shows the draft for ?theme_preview=TOKEN, with a preview label", async () => {
     history.replaceState(null, "", `/?theme_preview=${TOKEN}`);
@@ -81,7 +84,7 @@ describe("preview links", () => {
     history.replaceState(null, "", "/?theme_preview=../site:other");
     const f = router({ [`/v1/config/${SITE}`]: demoConfig });
     controller = await start(scriptTag(), { fetchImpl: f });
-    expect(f).toHaveBeenCalledTimes(1);
+    expect(configFetches(f)).toBe(1); // the banner view is a POST, not a fetch of the config
     expect(f).toHaveBeenCalledWith(`${CDN}/v1/config/${SITE}`, expect.anything());
   });
 
@@ -132,7 +135,7 @@ describe("re-checking the config on long-open pages", () => {
     controller = await start(scriptTag(), { fetchImpl: f });
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
     await vi.advanceTimersByTimeAsync(REFRESH_MS * 2);
-    expect(f).toHaveBeenCalledTimes(1);
+    expect(configFetches(f)).toBe(1); // the banner view is a POST, not a fetch of the config
     visibility.mockRestore();
   });
 });

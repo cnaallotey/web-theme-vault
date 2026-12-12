@@ -28,11 +28,14 @@ describe("ornament art library", () => {
   it("gives every art valid defaults that pass validation", () => {
     for (const id of ORNAMENT_ART_IDS) {
       const art: OrnamentArt = ORNAMENT_ART[id];
-      expect(art.layers.length).toBeGreaterThan(0);
+      // "Your own picture" has no layers: it draws the owner's uploaded picture, which it needs.
+      if (id === "picture") expect(art.layers).toEqual([]);
+      else expect(art.layers.length).toBeGreaterThan(0);
       expect(art.layers.every((l) => isColor(l.color))).toBe(true);
       expect(art.sink).toBeGreaterThanOrEqual(0);
       expect(art.sink).toBeLessThanOrEqual(1);
-      expect(errors([defaultOrnament(id)])).toEqual([]);
+      const o = id === "picture" ? { ...defaultOrnament(id), image: "u/k3j2h5g4f6d7s8a9b0c1.png" } : defaultOrnament(id);
+      expect(errors([o])).toEqual([]);
       expect(anchorsFor(id)).toContain(art.defaults.anchor);
     }
   });

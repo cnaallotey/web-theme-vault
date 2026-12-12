@@ -1,12 +1,19 @@
 import { env } from "cloudflare:workers";
 import Link from "next/link";
 import { ActionForm, CopyText } from "../../../../components/forms";
+import { OnlyFor } from "../../../../components/Role";
 import { Card, Empty, Field, PageHead, StateBadge, inputClass } from "../../../../components/ui";
+import { installSnippet } from "../../../../lib/install-snippet";
 import { installStatus } from "../../../../lib/install-status";
+import { repeatLabel } from "../../../../lib/repeat-label";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
-import { getSite, listCampaigns, listThemes } from "../../../../lib/server";
-import { createCampaignAction, saveExcludePathsAction } from "../../actions";
+import { getSite, listCampaigns, listClients, listThemes } from "../../../../lib/server";
+import { createCampaignAction, saveExcludePathsAction, setSiteClientAction } from "../../actions";
+import { saveSiteHolidaysAction } from "../../planner-actions";
+import { HOLIDAY_KEYS, HOLIDAYS } from "@theme/shared";
+import { Tip } from "../../../../components/Tip";
+import { TIPS } from "../../../../lib/help/tips";
 
 const fmt = (iso: string | null) => (iso ? new Date(iso).toUTCString().replace(" GMT", " UTC") : "—");
 
@@ -14,20 +21,51 @@ export default async function SitePage({ params }: { params: Promise<{ siteId: s
   const session = await requireAccount();
   const { siteId } = await params;
   const site = await orNotFound(getSite(env, session.accountId, siteId));
-  const [campaigns, themes] = await Promise.all([listCampaigns(env, session.accountId, site.id), listThemes(env, session.accountId)]);
+  const [campaigns, themes, clients] = await Promise.all([listCampaigns(env, session.accountId, site.id), listThemes(env, session.accountId), listClients(env, session.accountId)]);
   // The domain in DELIVERY_ORIGIN is a placeholder until the product domain is decided.
-  const snippet = `<script async src="${env.DELIVERY_ORIGIN}/theme.js" data-site="${site.id}"></script>`;
+  const snippet = installSnippet(env.DELIVERY_ORIGIN, site.id);
 
   return (
     <>
       <PageHead back={{ href: "/sites", label: "Sites" }} title={site.domain} />
+      <Tip tip={TIPS.site} />
 
       <Card title="Install">
         <div className="a-stack">
-          <p>Add this line to every page, just before &lt;/head&gt;. It loads in the background and never blocks the page.</p>
+          <p>
+            Add this line to every page, just before &lt;/head&gt;. It loads in the background and never blocks the page.{" "}
+            <Link href="/help/install">How to add it on Shopify, WordPress, Wix and others</Link>
+          </p>
           <CopyText value={snippet} />
+          <p className="a-card-help">
+            On WordPress or Shopify, the themejs plugin or app adds it for you: paste in this site ID instead.
+          </p>
+          <CopyText value={site.id} />
           <InstallStatusLine lastSeenAt={site.lastSeenAt} />
         </div>
+      </Card>
+
+      <Card title="Client">
+        {clients.length === 0 ? (
+          <p className="a-card-help">
+            Building this site for a client? Add the client on the <Link href="/clients">Clients</Link> page, so their people can see and approve its campaigns.
+          </p>
+        ) : (
+          <OnlyFor role={session.role} need="publish" what="change which client a site belongs to">
+          <ActionForm action={setSiteClientAction} hidden={{ siteId: site.id }} submit="Save" variant="secondary" className="a-inline-form">
+            <Field label="This site belongs to" hint="The client's invited people can see this site's campaigns and approve them.">
+              <select name="clientId" defaultValue={site.clientId ?? ""} className={inputClass}>
+                <option value="">No client</option>
+                {clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </ActionForm>
+          </OnlyFor>
+        )}
       </Card>
 
       <Card title="Campaigns">
@@ -56,7 +94,10 @@ export default async function SitePage({ params }: { params: Promise<{ siteId: s
                     <StateBadge state={c.state} />
                   </td>
                   <td className="a-muted">{fmt(c.startsAt)}</td>
-                  <td className="a-muted">{fmt(c.endsAt)}</td>
+                  <td className="a-muted">
+                    {fmt(c.endsAt)}
+                    {c.repeat && <span className="block">{repeatLabel(c)}</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -77,13 +118,35 @@ export default async function SitePage({ params }: { params: Promise<{ siteId: s
         </ActionForm>
       </Card>
 
+      <Card title="Holidays" id="holidays" aside={<Link href={`/planner?site=${site.id}`} className="a-card-link">See them in the planner</Link>}>
+        <ActionForm key={JSON.stringify(site.holidays)} action={saveSiteHolidaysAction} hidden={{ siteId: site.id }} submit="Save holidays" variant="secondary">
+          <p className="a-card-help">
+            The holidays this site marks. The planner shows them, and the team gets a nudge two weeks before one that has nothing planned.
+          </p>
+          <fieldset className="a-pick-sites">
+            <legend className="sr-only">Holidays for {site.domain}</legend>
+            {HOLIDAY_KEYS.map((k) => (
+              <label key={k}>
+                <input type="checkbox" name="holiday" value={k} defaultChecked={site.holidays === null || site.holidays.includes(k)} />
+                <span>
+                  {HOLIDAYS[k].name}
+                  <small>{HOLIDAYS[k].rule}</small>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        </ActionForm>
+      </Card>
+
       <Card title="Pages to skip">
+        <OnlyFor role={session.role} need="publish" what="change the pages to skip">
         <ActionForm action={saveExcludePathsAction} hidden={{ siteId: site.id }} submit="Save">
           <p className="a-muted">
             Themes never run on checkout, cart, basket, payment or order pages. Add any other paths to skip, one per line.
           </p>
           <textarea name="paths" rows={4} className={inputClass} defaultValue={site.excludePaths.join("\n")} placeholder="/account" />
         </ActionForm>
+        </OnlyFor>
       </Card>
     </>
   );

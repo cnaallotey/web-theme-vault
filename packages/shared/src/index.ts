@@ -9,3 +9,7 @@ export * from "./fonts";
 export * from "./site";
 export * from "./schedule";
 export * from "./validate";
+export * from "./uploads";
+export * from "./holidays";
+export * from "./theme-problems";
+export * from "./contrast";

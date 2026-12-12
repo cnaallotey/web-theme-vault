@@ -9,7 +9,11 @@
   "name": "theme-app",
   "compatibility_date": "2026-12-05",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "vinext/server/fetch-handler",
+  // Hands every request to vinext and adds the email alerts job (Dec 11).
+  "main": "./worker/index.ts",
+  // Every 15 minutes: emails about campaigns that start or end within a day.
+  // Cron triggers are free; the job only reads D1 and sends through the mailer.
+  "triggers": { "crons": ["*/15 * * * *"] },
   "assets": {
     "directory": "dist/client",
     "html_handling": "none",
@@ -24,7 +28,11 @@
     // "console" prints sign-in links in the terminal (only allowed on localhost).
     "MAIL_MODE": "console",
     // Sites added with the domain "localhost" are the demo shop on this port.
-    "LOCALHOST_SITE_ORIGIN": "http://localhost:8788"
+    "LOCALHOST_SITE_ORIGIN": "http://localhost:8788",
+    // Billing (Dec 12): "local" applies a plan at once with no payment (localhost only).
+    // For Stripe test mode set "stripe", STRIPE_PRICE_SHOP and STRIPE_PRICE_AGENCY here, and
+    // STRIPE_SECRET_KEY (sk_test_…) and STRIPE_WEBHOOK_SECRET in apps/web/.dev.vars. Live keys are refused.
+    "BILLING_MODE": "local"
   },
   "kv_namespaces": [
     { "binding": "CONFIG_KV", "id": "local-config-kv" }
@@ -53,7 +61,9 @@
         "MAIL_MODE": "resend",
         // Must be on a domain verified in Resend. RESEND_API_KEY is a secret:
         // `npx wrangler secret put RESEND_API_KEY --env production` (in apps/web).
-        "MAIL_FROM": "themejs <signin@themejs.clientra.tech>"
+        "MAIL_FROM": "themejs <signin@themejs.clientra.tech>",
+        // Billing stays off until a Stripe account exists (not created; ask first).
+        "BILLING_MODE": "off"
       },
       "kv_namespaces": [
         { "binding": "CONFIG_KV", "id": "213675aea5564e2ca57e49c951877904" }

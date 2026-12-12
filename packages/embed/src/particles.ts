@@ -18,7 +18,10 @@ const DEFAULT_COLOR: Partial<Record<ParticleKind, string>> = {
   stars: "#facc15",
   hearts: "#f43f5e",
   bubbles: "#bae6fd",
+  petals: "#fda4af",
+  bats: "#1f2937",
 };
+const AUTUMN = ["#ea580c", "#ca8a04", "#b45309"];
 const SIZE = { small: 0.65, medium: 1, large: 1.6 } as const;
 const SPEED = { slow: 0.5, medium: 1, fast: 1.8 } as const;
 /** Radius range for each kind, before the size setting. */
@@ -33,6 +36,9 @@ const RADIUS: Record<ParticleKind, [number, number]> = {
   balloons: [8, 13],
   bubbles: [3, 9],
   fireworks: [1.2, 2],
+  petals: [3, 6],
+  leaves: [4, 8],
+  bats: [6, 10],
 };
 /** "top" keeps the effect to this share of the window, fading out towards its edge. */
 const TOP_SHARE = 0.38;
@@ -70,13 +76,13 @@ export function startParticles(root: ShadowRoot, p: Particles, w: Window, box?: 
 
   const kind = p.kind;
   const own = DEFAULT_COLOR[kind];
-  const palette = p.colors ?? (p.color ? [p.color] : own ? [own] : MIXED);
+  const palette = p.colors ?? (p.color ? [p.color] : own ? [own] : kind === "leaves" ? AUTUMN : MIXED);
   const size = SIZE[p.size ?? "medium"];
   const speed = SPEED[p.speed ?? "medium"];
   const drift = p.wind === "left" ? -1 : p.wind === "right" ? 1 : 0;
   const opacity = (p.opacity ?? 100) / 100;
   const top = !box && p.area === "top";
-  const up = (p.direction ?? (kind === "balloons" || kind === "bubbles" ? "up" : "down")) === "up";
+  const up = (p.direction ?? (kind === "balloons" || kind === "bubbles" || kind === "bats" ? "up" : "down")) === "up";
   const fireworks = kind === "fireworks";
   const still = kind === "sparkle";
   const stopAt = p.stopAfter ?? Infinity;
@@ -91,7 +97,7 @@ export function startParticles(root: ShadowRoot, p: Particles, w: Window, box?: 
   const [rMin, rMax] = RADIUS[kind];
 
   const spawn = (anywhere: boolean): Dot => {
-    const vy = still ? 0 : rand(25, 70) * speed * (kind === "balloons" || kind === "hearts" ? 0.6 : 1);
+    const vy = still ? 0 : rand(25, 70) * speed * (kind === "balloons" || kind === "hearts" || kind === "petals" || kind === "bats" ? 0.6 : 1);
     return {
       x: rand(0, width),
       y: anywhere || still ? rand(0, floor) : up ? floor + rand(5, 20) : rand(-20, -5),
@@ -219,6 +225,50 @@ export function startParticles(root: ShadowRoot, p: Particles, w: Window, box?: 
         ctx.arc(-r * 0.35, -r * 0.35, r * 0.22, 0, Math.PI * 2);
         ctx.fill();
         return;
+      case "petals":
+        // Tumbles as it falls: the squash makes it look like it turns over.
+        ctx.rotate(t * d.spin * 0.5 + d.phase);
+        ctx.scale(1, 0.55 + 0.45 * Math.sin(t * 2 + d.phase));
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.bezierCurveTo(r * 0.9, -r * 0.6, r * 0.6, r * 0.8, 0, r);
+        ctx.bezierCurveTo(-r * 0.6, r * 0.8, -r * 0.9, -r * 0.6, 0, -r);
+        ctx.fill();
+        return;
+      case "leaves":
+        ctx.rotate(Math.sin(t * 1.4 + d.phase) * 0.9 + d.spin);
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.quadraticCurveTo(r * 0.85, -r * 0.2, 0, r);
+        ctx.quadraticCurveTo(-r * 0.85, -r * 0.2, 0, -r);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(0,0,0,.25)";
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.8);
+        ctx.lineTo(0, r * 1.25);
+        ctx.stroke();
+        return;
+      case "bats": {
+        // Wings flap by squashing them up and down; the body stays put.
+        const flap = Math.sin(t * 9 + d.phase);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.22, r * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        for (const side of [-1, 1]) {
+          ctx.save();
+          ctx.scale(side, 0.35 + 0.65 * Math.abs(flap));
+          ctx.beginPath();
+          ctx.moveTo(r * 0.15, -r * 0.2);
+          ctx.quadraticCurveTo(r * 0.7, -r * 0.9, r * 1.3, -r * 0.3);
+          ctx.quadraticCurveTo(r * 1.05, -r * 0.1, r * 1.05, r * 0.15);
+          ctx.quadraticCurveTo(r * 0.8, -r * 0.05, r * 0.65, r * 0.25);
+          ctx.quadraticCurveTo(r * 0.45, 0, r * 0.15, r * 0.2);
+          ctx.fill();
+          ctx.restore();
+        }
+        return;
+      }
       default:
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);

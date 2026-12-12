@@ -6,6 +6,8 @@ import { PageHead, inputClass } from "../../../components/ui";
 import { requireAccount } from "../../../lib/next/session";
 import { listThemes } from "../../../lib/server";
 import { copyThemeAction } from "../actions";
+import { Tip } from "../../../components/Tip";
+import { TIPS } from "../../../lib/help/tips";
 
 export default async function ThemesPage() {
   const session = await requireAccount();
@@ -16,6 +18,7 @@ export default async function ThemesPage() {
       <PageHead title="Themes">
         <p className="a-head-note">Start from a built-in theme, change it and save it as your own. Only your account can use it.</p>
       </PageHead>
+      <Tip tip={TIPS.themes} />
       <ul className="a-themes">
         {themes.map((t) => {
           const d = t.document;

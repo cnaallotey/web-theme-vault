@@ -1,0 +1,7 @@
+# Copy to .dev.vars for local secrets. Never commit .dev.vars.
+# Billing in Stripe test mode (Dec 12): set BILLING_MODE to "stripe" in wrangler.jsonc vars.
+# Test keys only: live keys (sk_live_…) are refused.
+STRIPE_SECRET_KEY=sk_test_PLACEHOLDER
+STRIPE_WEBHOOK_SECRET=whsec_PLACEHOLDER
+# The Shopify app (Dec 12), once it exists in a Shopify Partner account.
+SHOPIFY_API_SECRET=PLACEHOLDER

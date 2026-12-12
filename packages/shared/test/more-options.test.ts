@@ -134,7 +134,9 @@ describe("more ornament options", () => {
 });
 
 describe("more site element options", () => {
-  const rule = (target: string, style: object, decoration?: string) => checkTheme({ elements: [{ target, style, ...(decoration ? { decoration } : {}) }] });
+  // The custom group also needs the element's name (click-to-pick, Dec 7).
+  const rule = (target: string, style: object, decoration?: string) =>
+    checkTheme({ elements: [{ target, style, ...(target === "custom" ? { selector: ".promo" } : {}), ...(decoration ? { decoration } : {}) }] });
 
   it("styles every new group", () => {
     for (const target of ELEMENT_TARGETS) expect(errors(rule(target, { color: "#111111" })), target).toEqual([]);

@@ -1,4 +1,5 @@
 import { checkTheme, isText, type ThemeDocument } from "@theme/shared";
+import { assertOwnUploads } from "./uploads";
 import { AppError, notFound } from "./errors";
 import { newId } from "./ids";
 import type { Bindings, Theme } from "./types";
@@ -76,6 +77,7 @@ export async function updateTheme(
   if (patch.document !== undefined) {
     const checked = checkTheme(patch.document);
     if (!checked.ok) throw new AppError("invalid", "The theme could not be saved", checked.errors);
+    await assertOwnUploads(env, accountId, checked.value, "This theme");
     document = checked.value;
   }
   await env.DB.prepare("UPDATE themes SET name = ?, default_settings = ?, updated_at = ? WHERE id = ? AND account_id = ?")

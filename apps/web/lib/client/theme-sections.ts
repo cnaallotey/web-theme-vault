@@ -13,11 +13,28 @@ export const SECTIONS = {
   effect: ["particles"],
   ornaments: ["ornaments"],
   elements: ["elements"],
+  logo: ["logo"],
 } as const satisfies Record<string, readonly (keyof ThemeDocument)[]>;
 
 export type SectionId = keyof typeof SECTIONS;
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** JSON with object keys sorted, so the same theme saved by the server compares equal whatever its key order. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stable).join(",")}]`;
+  if (v && typeof v === "object") {
+    return `{${Object.keys(v)
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stable((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(v) ?? "undefined";
+}
+
+const same = (a: unknown, b: unknown) => stable(a) === stable(b);
+
+/** True when two themes are the same, whatever their key order (Dec 12: unsaved changes). */
+export const sameTheme = (a: ThemeDocument, b: ThemeDocument) => same(a, b);
 
 /** True when the section differs from the saved version. */
 export const sectionChanged = (doc: ThemeDocument, saved: ThemeDocument, id: SectionId): boolean =>

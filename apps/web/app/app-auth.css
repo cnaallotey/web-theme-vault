@@ -221,3 +221,8 @@
     display: none;
   }
 }
+.a-auth-small {
+  margin: 1rem 0 0;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+}

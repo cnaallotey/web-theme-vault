@@ -1,4 +1,4 @@
-import type { PopupFrequency } from "@theme/shared";
+import { PICK_PARAM, type PopupFrequency } from "@theme/shared";
 
 /**
  * Remembers that a visitor closed a campaign's banner. localStorage, not a
@@ -44,6 +44,7 @@ export function claimPing(w: Window, siteId: string, now: number): boolean {
 }
 
 const PREVIEW_PARAM = "theme_preview";
+export const PICK_KEY = "tpv1:pick";
 const PREVIEW_KEY = "tpv1:preview";
 
 /**
@@ -60,6 +61,7 @@ export function readPreviewToken(w: Window, isToken: (x: unknown) => x is string
   }
   try {
     if (param === "off") {
+      w.sessionStorage.removeItem(PICK_KEY);
       w.sessionStorage.removeItem(PREVIEW_KEY);
       return null;
     }
@@ -76,6 +78,7 @@ export function readPreviewToken(w: Window, isToken: (x: unknown) => x is string
 
 export function clearPreviewToken(w: Window): void {
   try {
+    w.sessionStorage.removeItem(PICK_KEY);
     w.sessionStorage.removeItem(PREVIEW_KEY);
   } catch {
     // Nothing stored.
@@ -104,5 +107,19 @@ export function setPopupSeen(w: Window, campaignId: string, frequency: PopupFreq
     popupStore(w, frequency)?.setItem(popupKey(campaignId), "1");
   } catch {
     // Not remembered; it may show again.
+  }
+}
+
+/**
+ * Click-to-pick, only ever together with a preview token. `?theme_pick=1`
+ * turns it on for this tab, like preview mode, so the owner can move to
+ * another page and pick there; the picker's own button turns it off.
+ */
+export function readPickFlag(w: Window): boolean {
+  try {
+    if (new URL(w.location.href).searchParams.get(PICK_PARAM) === "1") w.sessionStorage.setItem(PICK_KEY, "1");
+    return w.sessionStorage.getItem(PICK_KEY) === "1";
+  } catch {
+    return false;
   }
 }

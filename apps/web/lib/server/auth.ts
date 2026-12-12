@@ -3,6 +3,7 @@ import { sha256Hex } from "./crypto";
 import { AppError } from "./errors";
 import { newId, randomId } from "./ids";
 import type { Mailer } from "./mailer";
+import type { Role } from "./roles";
 import type { Bindings, Session } from "./types";
 
 /**
@@ -93,7 +94,8 @@ export interface NewSession {
   expiresAt: Date;
 }
 
-async function createSession(db: D1Database, userId: string, now: Date): Promise<NewSession> {
+/** Starts a dashboard session for a user. Used after a sign-in link or a team invitation. */
+export async function createSession(db: D1Database, userId: string, now: Date): Promise<NewSession> {
   const token = randomId(43);
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
   await db
@@ -112,7 +114,7 @@ export async function consumeLoginToken(env: Bindings, token: unknown, now = new
 
   // Marking it used and checking it are one statement, so a link works exactly once.
   const row = await env.DB.prepare(
-    `UPDATE login_tokens SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL AND expires_at > ?1
+    `UPDATE login_tokens SET used_at = ?1 WHERE id = ?2 AND used_at IS NULL AND expires_at > ?1 AND audience = 'account'
      RETURNING email, purpose, account_name`,
   )
     .bind(at, await sha256Hex(token))
@@ -132,7 +134,7 @@ export async function consumeLoginToken(env: Bindings, token: unknown, now = new
     try {
       await env.DB.batch([
         env.DB.prepare("INSERT INTO accounts (id, name, created_at) VALUES (?, ?, ?)").bind(accountId, row.account_name, at),
-        env.DB.prepare("INSERT INTO users (id, account_id, email, role, created_at) VALUES (?, ?, ?, 'owner', ?)").bind(userId, accountId, row.email, at),
+        env.DB.prepare("INSERT INTO users (id, account_id, email, role, team_role, created_at) VALUES (?, ?, ?, 'owner', 'owner', ?)").bind(userId, accountId, row.email, at),
       ]);
     } catch {
       // Two sign-up links used at once: the other one created the user.
@@ -148,12 +150,12 @@ export async function getSession(env: Bindings, token: unknown, now = new Date()
   if (typeof token !== "string" || !TOKEN.test(token)) return null;
   const id = await sha256Hex(token);
   const row = await env.DB.prepare(
-    `SELECT s.last_seen_at, u.id AS user_id, u.account_id, u.email, a.name AS account_name
+    `SELECT s.last_seen_at, u.id AS user_id, u.account_id, u.email, u.team_role, a.name AS account_name
      FROM sessions s JOIN users u ON u.id = s.user_id JOIN accounts a ON a.id = u.account_id
      WHERE s.id = ? AND s.expires_at > ?`,
   )
     .bind(id, now.toISOString())
-    .first<{ last_seen_at: string; user_id: string; account_id: string; email: string; account_name: string }>();
+    .first<{ last_seen_at: string; user_id: string; account_id: string; email: string; team_role: Role; account_name: string }>();
   if (!row) return null;
 
   if (now.getTime() - Date.parse(row.last_seen_at) > SLIDE_AFTER_MS) {
@@ -161,7 +163,7 @@ export async function getSession(env: Bindings, token: unknown, now = new Date()
       .bind(now.toISOString(), new Date(now.getTime() + SESSION_TTL_MS).toISOString(), id)
       .run();
   }
-  return { userId: row.user_id, accountId: row.account_id, email: row.email, accountName: row.account_name };
+  return { userId: row.user_id, accountId: row.account_id, email: row.email, accountName: row.account_name, role: row.team_role };
 }
 
 export async function deleteSession(env: Bindings, token: unknown): Promise<void> {

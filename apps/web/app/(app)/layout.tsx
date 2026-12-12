@@ -5,6 +5,12 @@ import "../stickers-base.css";
 import "../app.css";
 import "../app-lists.css";
 import "../app-parts.css";
+import "../app-editor.css";
+import "../app-clients.css";
+import "../app-groups.css";
+import "../app-planner.css";
+import "../app-reports.css";
+import "../app-help.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppNav } from "../../components/AppNav";
@@ -34,6 +40,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
               </span>
               <span className="a-nametag-name">{session.accountName}</span>
             </p>
+            <Link href="/help" className="a-help-link">
+              Help
+            </Link>
             <form action={signOutAction}>
               <button className="a-signout">Sign out</button>
             </form>

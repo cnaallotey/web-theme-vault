@@ -1,4 +1,4 @@
-export type AppErrorCode = "not_found" | "invalid" | "conflict" | "unavailable" | "rate_limited";
+export type AppErrorCode = "not_found" | "invalid" | "conflict" | "unavailable" | "rate_limited" | "forbidden";
 
 /**
  * Expected failures the dashboard can show to the owner. Anything that belongs

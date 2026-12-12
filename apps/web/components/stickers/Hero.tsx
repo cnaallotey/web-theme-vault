@@ -42,7 +42,7 @@ export function Hero({ artBase }: { artBase: string }) {
             Stick a holiday on any website.
           </h1>
           <p className="s-hero-lede" data-hero-in>
-            themejs puts Christmas, New Year and Black Friday on your site with one script tag: a banner, a countdown, falling snow and ornaments on your logo and buttons. When
+            themejs puts Christmas, Halloween, Eid, Black Friday and more on your site with one script tag: a banner, a countdown, falling snow and ornaments on your logo and buttons. When
             the season ends, it peels itself off.
           </p>
           <div className="s-hero-actions" data-hero-in>

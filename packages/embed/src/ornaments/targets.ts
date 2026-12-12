@@ -1,5 +1,5 @@
 import { isCustomSelector, type OrnamentTarget } from "@theme/shared";
-import { SELECTORS } from "../styles";
+import { SELECTORS } from "../selectors";
 
 /**
  * Finds the elements an ornament attaches to. Sites differ, so these are

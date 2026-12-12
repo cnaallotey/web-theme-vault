@@ -1,4 +1,4 @@
-import { fontFaceCss, type Campaign, type FontId } from "@theme/shared";
+import { fontFaceCss, type Campaign, type FontRef, type ReportEventCode } from "@theme/shared";
 import { ATTR } from "./attr";
 import { renderBanner } from "./banner";
 import { loadEffects } from "./effects-loader";
@@ -21,11 +21,13 @@ export interface RenderOptions {
   /** The visitor already saw this campaign's popup as often as it allows. */
   popupSeen?: boolean;
   onPopupShown?: () => void;
+  /** Click reports; left out for previews, so they never count. */
+  onEvent?: (e: ReportEventCode) => void;
 }
 
 /** Every font the theme uses, for the @font-face rules. */
-const themeFonts = (c: Campaign): FontId[] =>
-  [c.theme.banner?.font, c.theme.popup?.font, ...(c.theme.elements ?? []).map((r) => r.style.font)].filter((f): f is FontId => !!f);
+const themeFonts = (c: Campaign): FontRef[] =>
+  [c.theme.banner?.font, c.theme.popup?.font, ...(c.theme.elements ?? []).map((r) => r.style.font)].filter((f): f is FontRef => !!f);
 
 /**
  * Renders one campaign and returns a function that removes every trace of it:
@@ -58,6 +60,9 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
       (doc.head ?? doc.documentElement).append(style);
       cleanups.push(() => style.remove());
     }
+    // The holiday logo is a change to the site, like the styles: it stays when the banner is closed.
+    const logo = c.theme.logo;
+    if (logo) cleanups.push(withPart(loadOrnamentEngine(o.win, o.assetBase), (e) => e.swapLogo({ win: o.win, logo, assetBase: o.assetBase })));
 
     const reduceMotion = o.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -67,7 +72,18 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
     if (popup && (o.preview || !o.popupSeen)) {
       cleanups.push(
         withPart(loadPopup(o.win, o.assetBase), (part) =>
-          part.show({ win: o.win, campaignId: c.id, popup, assetBase: o.assetBase, reduceMotion, onShown: () => o.onPopupShown?.() }),
+          part.show({
+            win: o.win,
+            campaignId: c.id,
+            popup,
+            assetBase: o.assetBase,
+            reduceMotion,
+            onShown: () => {
+              o.onPopupShown?.();
+              o.onEvent?.("v");
+            },
+            onEvent: o.onEvent,
+          }),
         ),
       );
     }
@@ -121,7 +137,10 @@ export function renderCampaign(c: Campaign, o: RenderOptions): () => void {
           o.onDismiss();
         },
         onEnd: () => stopInside(),
+        onEvent: o.onEvent,
       });
+      // Banner views (Dec 12): once per page view, after the banner is on the page.
+      o.onEvent?.("s");
       if (effects && effect.area === "banner") stopInside = withPart(effects, (fx) => (b.bar.isConnected ? fx.start(root, effect, o.win, b.bar) : () => {}));
       overlay.push(() => {
         stopInside();

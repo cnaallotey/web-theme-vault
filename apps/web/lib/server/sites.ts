@@ -1,5 +1,6 @@
-import { isExcludePath, LIMITS } from "@theme/shared";
+import { isExcludePath, isHolidayKey, LIMITS, type HolidayKey } from "@theme/shared";
 import { AppError, notFound } from "./errors";
+import { assertSiteAllowed } from "./billing";
 import { normalizeDomain } from "./domain";
 import { newSiteId } from "./ids";
 import { writeSiteConfig } from "./site-config";
@@ -13,6 +14,8 @@ interface SiteRow {
   exclude_paths: string;
   last_seen_at: string | null;
   created_at: string;
+  client_id: string | null;
+  holidays: string | null;
 }
 
 const toSite = (r: SiteRow): Site => ({
@@ -21,9 +24,22 @@ const toSite = (r: SiteRow): Site => ({
   excludePaths: JSON.parse(r.exclude_paths) as string[],
   lastSeenAt: r.last_seen_at,
   createdAt: r.created_at,
+  clientId: r.client_id,
+  holidays: readHolidays(r.holidays),
 });
 
-const COLUMNS = "id, domain, exclude_paths, last_seen_at, created_at";
+/** The stored holiday list; anything unknown is dropped. NULL means every holiday. */
+function readHolidays(raw: string | null): HolidayKey[] | null {
+  if (raw === null) return null;
+  try {
+    const list = JSON.parse(raw) as unknown;
+    return Array.isArray(list) ? list.filter(isHolidayKey) : null;
+  } catch {
+    return null;
+  }
+}
+
+const COLUMNS = "id, domain, exclude_paths, last_seen_at, created_at, client_id, holidays";
 
 export async function listSites(env: Bindings, accountId: string): Promise<Site[]> {
   const { results } = await env.DB.prepare(`SELECT ${COLUMNS} FROM sites WHERE account_id = ? ORDER BY domain`)
@@ -45,6 +61,8 @@ export async function createSite(env: Bindings, accountId: string, domainInput: 
   if (!domain) throw new AppError("invalid", "Enter a domain like shop.example.com");
   const existing = await env.DB.prepare("SELECT 1 FROM sites WHERE account_id = ? AND domain = ?").bind(accountId, domain).first();
   if (existing) throw new AppError("conflict", `${domain} is already one of your sites`);
+  // The plan's site limit (billing, Dec 12). Trial accounts have none for now.
+  await assertSiteAllowed(env, accountId);
 
   const id = newSiteId();
   await env.DB.prepare("INSERT INTO sites (id, account_id, domain, created_at) VALUES (?, ?, ?, ?)")
@@ -73,5 +91,14 @@ export async function updateExcludePaths(
     .bind(JSON.stringify(paths), siteId, accountId)
     .run();
   await writeSiteConfig(env, siteId, now);
+  return getSite(env, accountId, siteId);
+}
+
+/** The holidays the site plans for (Dec 12): shown in the planner and nudged about. Unknown keys are refused. */
+export async function setSiteHolidays(env: Bindings, accountId: string, siteId: string, keys: unknown[]): Promise<Site> {
+  await getSite(env, accountId, siteId);
+  if (!keys.every(isHolidayKey)) throw new AppError("invalid", "Choose holidays from the list.");
+  const list = [...new Set(keys as HolidayKey[])];
+  await env.DB.prepare("UPDATE sites SET holidays = ? WHERE id = ? AND account_id = ?").bind(JSON.stringify(list), siteId, accountId).run();
   return getSite(env, accountId, siteId);
 }

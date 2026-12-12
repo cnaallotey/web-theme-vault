@@ -23,6 +23,22 @@ describe("GET /v1/assets/:key", () => {
     expect(res.headers.get("Content-Type")).toBe("image/png");
   });
 
+  it("serves owners' uploaded pictures and fonts, with CORS so pages can load fonts", async () => {
+    await env.ARTWORK.put("u/k3j2h5g4f6d7s8a9b0c1.png", "png");
+    await env.ARTWORK.put("u/a1b2c3d4e5f6a7b8c9d0.woff2", "wOF2");
+    const pic = await get("/v1/assets/u/k3j2h5g4f6d7s8a9b0c1.png");
+    expect(pic.status).toBe(200);
+    expect(pic.headers.get("Content-Type")).toBe("image/png");
+    const font = await get("/v1/assets/u/a1b2c3d4e5f6a7b8c9d0.woff2");
+    expect(font.status).toBe(200);
+    expect(font.headers.get("Content-Type")).toBe("font/woff2");
+    expect(font.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    // Fonts only under u/, with an upload's name.
+    await env.ARTWORK.put("fonts/x.woff2", "wOF2");
+    expect((await get("/v1/assets/fonts/x.woff2")).status).toBe(404);
+    expect((await get("/v1/assets/u/short.woff2")).status).toBe(404);
+  });
+
   it("returns 404 for missing artwork", async () => {
     expect((await get("/v1/assets/missing/thing.png")).status).toBe(404);
   });

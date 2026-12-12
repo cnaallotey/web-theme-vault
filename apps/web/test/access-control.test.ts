@@ -72,7 +72,20 @@ describe("account ownership", () => {
       .bind("thm_privateA", a.id, "A's theme", JSON.stringify({ accent: "#123456" }), NOW.toISOString(), NOW.toISOString())
       .run();
 
-    const builtins = ["builtin-black-friday", "builtin-christmas", "builtin-new-year"];
+    const builtins = [
+      "builtin-black-friday",
+      "builtin-christmas",
+      "builtin-easter",
+      "builtin-eid",
+      "builtin-fathers-day",
+      "builtin-ghana-farmers-day",
+      "builtin-ghana-founders-day",
+      "builtin-ghana-independence",
+      "builtin-halloween",
+      "builtin-mothers-day",
+      "builtin-new-year",
+      "builtin-valentines",
+    ];
     expect((await listThemes(env, a.id)).map((t) => t.id)).toEqual([...builtins, "thm_privateA"]);
     expect((await listThemes(env, b.id)).map((t) => t.id)).toEqual(builtins);
     await expectNotFound(getTheme(env, b.id, "thm_privateA"));

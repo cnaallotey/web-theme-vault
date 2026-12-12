@@ -52,6 +52,7 @@ export function Footer() {
           <a href="#sheet">Ornaments</a>
           <a href="#how">How it works</a>
           <a href="#faq">Questions</a>
+          <Link href="/help">Help</Link>
           <Link href="/signin">Sign in</Link>
           <a href="#main">Back to top</a>
         </nav>

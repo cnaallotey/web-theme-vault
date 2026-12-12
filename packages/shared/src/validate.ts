@@ -58,7 +58,9 @@ import {
   isCustomSelector,
   type Ornament,
 } from "./ornaments";
-import { FONT_IDS } from "./fonts";
+import { isFontRef } from "./fonts";
+import { isUploadImageKey } from "./uploads";
+import { campaignsOverlap, repeatLengthOk, REPEAT_MAX_DAYS } from "./schedule";
 import { isValidSiteId } from "./site";
 
 /**
@@ -110,6 +112,8 @@ export const isAssetKey = (x: unknown): x is string =>
   typeof x === "string" && x.length <= LIMITS.assetKey && ASSET_KEY.test(x);
 
 const CAMPAIGN_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const FONT_MSG = "must be a listed font or one of your uploaded fonts";
+const PICTURE_MSG = "must be one of your uploaded pictures";
 const EXCLUDE_PATH = /^\/[A-Za-z0-9\-._~/%]*$/;
 export const isExcludePath = (x: unknown): x is string =>
   typeof x === "string" && x.length <= LIMITS.excludePathLength && EXCLUDE_PATH.test(x);
@@ -120,7 +124,7 @@ const oneOf = <T extends string>(list: readonly T[], x: unknown): x is T =>
 const intIn = (x: unknown, min: number, max: number): x is number =>
   typeof x === "number" && Number.isInteger(x) && x >= min && x <= max;
 
-class Errors {
+export class Errors {
   list: string[] = [];
   add(path: string, message: string): void {
     this.list.push(`${path}: ${message}`);
@@ -167,7 +171,7 @@ function validateStyle(x: unknown, path: string, e: Errors): ElementStyle {
     ["underline", ...word(UNDERLINES)],
     ["hover", ...word(HOVER_EFFECTS)],
     ["filter", ...word(FILTERS)],
-    ["font", ...word(FONT_IDS)],
+    ["font", isFontRef, FONT_MSG],
   ]);
   return out;
 }
@@ -183,9 +187,17 @@ function validateRules(x: unknown, path: string, e: Errors): ElementRule[] {
     const p = `${path}[${i}]`;
     if (!isObject(r)) return e.add(p, "must be an object");
     if (!oneOf(ELEMENT_TARGETS, r.target)) return e.add(`${p}.target`, `must be one of ${ELEMENT_TARGETS.join(", ")}`);
-    if (seen.has(r.target)) return e.add(`${p}.target`, `${r.target} is already styled by another rule`);
-    seen.add(r.target);
-    const rule: ElementRule = { target: r.target, style: validateStyle(r.style, `${p}.style`, e) };
+    const custom = r.target === "custom";
+    if (custom && !isCustomSelector(r.selector)) {
+      return e.add(`${p}.selector`, `must be one ID like #hero or classes like .promo-box, using letters, digits, - and _ (up to ${ORNAMENT_LIMITS.selector} characters)`);
+    }
+    // Custom rules are told apart by their selector; a selector given with a preset group is dropped.
+    const key = custom ? `custom ${r.selector}` : r.target;
+    if (seen.has(key)) return e.add(`${p}.target`, `${custom ? r.selector : r.target} is already styled by another rule`);
+    seen.add(key);
+    const rule: ElementRule = custom
+      ? { target: r.target, selector: r.selector as string, style: validateStyle(r.style, `${p}.style`, e) }
+      : { target: r.target, style: validateStyle(r.style, `${p}.style`, e) };
     if (r.decoration !== undefined) {
       if (oneOf(DECORATIONS, r.decoration)) rule.decoration = r.decoration;
       else e.add(`${p}.decoration`, `must be one of ${DECORATIONS.join(", ")}`);
@@ -258,7 +270,7 @@ function validateBanner(x: unknown, path: string, e: Errors): Banner | undefined
     ["linkBackground", isColor, "must be a hex colour"],
     ["linkColor", isColor, "must be a hex colour"],
     ["newTab", isBool, "must be true or false"],
-    ["font", (v) => oneOf(FONT_IDS, v), enumMsg(FONT_IDS)],
+    ["font", isFontRef, FONT_MSG],
   ]);
   if (banner.scrolls && banner.position !== "top") e.add(`${path}.scrolls`, "only a top banner can scroll away");
   return banner;
@@ -341,13 +353,13 @@ function validatePopup(x: unknown, path: string, e: Errors): Popup | undefined {
     ["overlay", isBool, "must be true or false"],
     ["size", (v) => oneOf(SIZES, v), enumMsg(SIZES)],
     ["pattern", (v) => oneOf(BANNER_PATTERNS, v), enumMsg(BANNER_PATTERNS)],
-    ["font", (v) => oneOf(FONT_IDS, v), enumMsg(FONT_IDS)],
+    ["font", isFontRef, FONT_MSG],
     ["devices", (v) => oneOf(DEVICES, v), enumMsg(DEVICES)],
   ]);
   return popup;
 }
 
-function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
+export function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
   const L = ORNAMENT_LIMITS;
   if (!Array.isArray(x) || x.length > L.perTheme) {
     e.add(path, `must be a list of at most ${L.perTheme} ornaments`);
@@ -364,6 +376,8 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
     else if (o.target === "custom" && !isCustomSelector(o.selector)) {
       e.add(`${p}.selector`, `must be one ID like #hero-logo or classes like .add-to-cart, using letters, digits, - and _ (up to ${L.selector} characters)`);
     }
+    const picture = o.art === "picture";
+    if (picture && !isUploadImageKey(o.image)) e.add(`${p}.image`, PICTURE_MSG);
     if (!oneOf(ANCHORS, o.anchor)) e.add(`${p}.anchor`, `must be one of ${ANCHORS.join(", ")}`);
     else if (isEdgeArt(o.art) && o.anchor !== "top" && o.anchor !== "bottom") e.add(`${p}.anchor`, "this picture runs along an edge: use top or bottom");
     const unit = o.unit ?? "px";
@@ -391,6 +405,7 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
     if (e.list.length > before) return;
     const orn: Ornament = { art: o.art, target: o.target as Ornament["target"], anchor: o.anchor as Ornament["anchor"], size: o.size as number };
     if (orn.target === "custom") orn.selector = o.selector as string;
+    if (picture) orn.image = o.image as string;
     if (unit === "%") orn.unit = "%";
     if (o.offsetX) orn.offsetX = o.offsetX as number;
     if (o.offsetY) orn.offsetY = o.offsetY as number;
@@ -409,7 +424,30 @@ function validateOrnaments(x: unknown, path: string, e: Errors): Ornament[] {
   return out;
 }
 
+/**
+ * Checks a theme's ornaments: validateOrnaments in full, or ornamentList for
+ * the embed script. Passed in, so a bundle that never names validateOrnaments
+ * leaves it out (theme.js stays small).
+ */
+export type OrnamentCheck = (x: unknown, path: string, e: Errors) => Ornament[];
+
+/**
+ * The embed's check: a list of at most 8 objects, kept as they are. The
+ * ornament engine checks each one in full with validateOrnaments before it
+ * draws anything (packages/embed/src/ornaments/engine.ts), so no field is used
+ * unchecked.
+ */
+export const ornamentList: OrnamentCheck = (x, path, e) => {
+  if (Array.isArray(x) && x.length <= ORNAMENT_LIMITS.perTheme) return x.filter(isObject) as unknown as Ornament[];
+  e.add(path, `must be a list of at most ${ORNAMENT_LIMITS.perTheme} ornaments`);
+  return [];
+};
+
 export function validateTheme(x: unknown, path = "theme", e = new Errors()): ThemeDocument {
+  return themeWith(x, path, e, validateOrnaments);
+}
+
+function themeWith(x: unknown, path: string, e: Errors, checkOrnaments: OrnamentCheck): ThemeDocument {
   const out: ThemeDocument = {};
   if (!isObject(x)) {
     e.add(path, "must be an object");
@@ -439,8 +477,14 @@ export function validateTheme(x: unknown, path = "theme", e = new Errors()): The
     if (popup) out.popup = popup;
   }
   if (x.ornaments !== undefined) {
-    const list = validateOrnaments(x.ornaments, `${path}.ornaments`, e);
+    const list = checkOrnaments(x.ornaments, `${path}.ornaments`, e);
     if (list.length) out.ornaments = list;
+  }
+  if (x.logo !== undefined) {
+    const l = x.logo;
+    if (!isObject(l) || !isUploadImageKey(l.image)) e.add(`${path}.logo.image`, PICTURE_MSG);
+    else if (l.selector !== undefined && !isCustomSelector(l.selector)) e.add(`${path}.logo.selector`, "must be one ID like #logo or classes like .site-logo");
+    else out.logo = l.selector === undefined ? { image: l.image } : { image: l.image, selector: l.selector as string };
   }
   return out;
 }
@@ -452,7 +496,7 @@ export function checkTheme(x: unknown, path = "theme"): Result<ThemeDocument> {
   return e.list.length ? { ok: false, errors: e.list } : { ok: true, value };
 }
 
-function validateCampaign(x: unknown, path: string, e: Errors): Campaign | undefined {
+function validateCampaign(x: unknown, path: string, e: Errors, checkOrnaments: OrnamentCheck): Campaign | undefined {
   if (!isObject(x)) return void e.add(path, "must be an object");
   const id = typeof x.id === "string" && CAMPAIGN_ID.test(x.id) ? x.id : void e.add(`${path}.id`, "must be 1 to 64 letters, digits, - or _");
   const start = parseUtc(x.startsAt);
@@ -460,13 +504,21 @@ function validateCampaign(x: unknown, path: string, e: Errors): Campaign | undef
   if (start === null) e.add(`${path}.startsAt`, "must be a UTC date like 2026-12-01T00:00:00Z");
   if (end === null) e.add(`${path}.endsAt`, "must be a UTC date like 2026-12-27T00:00:00Z");
   if (start !== null && end !== null && end <= start) e.add(`${path}.endsAt`, "must be after startsAt");
-  const theme = validateTheme(x.theme, `${path}.theme`, e);
+  const repeat = x.repeat;
+  if (repeat !== undefined && repeat !== "yearly") e.add(`${path}.repeat`, "must be yearly");
+  else if (repeat && start !== null && end !== null && !repeatLengthOk(start, end)) e.add(`${path}.repeat`, `a yearly campaign runs at most ${REPEAT_MAX_DAYS} days`);
+  const theme = themeWith(x.theme, `${path}.theme`, e, checkOrnaments);
   if (!id || start === null || end === null) return undefined;
-  return { id, startsAt: x.startsAt as string, endsAt: x.endsAt as string, theme };
+  return { id, startsAt: x.startsAt as string, endsAt: x.endsAt as string, ...(repeat === "yearly" ? { repeat } : {}), theme };
 }
 
 /** Validates a whole published config. Any error rejects all of it. */
 export function validateSiteConfig(x: unknown): Result<SiteConfig> {
+  return validateSiteConfigWith(x, validateOrnaments);
+}
+
+/** validateSiteConfig with another ornament check: the embed passes ornamentList. */
+export function validateSiteConfigWith(x: unknown, checkOrnaments: OrnamentCheck): Result<SiteConfig> {
   const e = new Errors();
   if (!isObject(x)) return { ok: false, errors: ["config: must be an object"] };
   if (x.v !== CONFIG_VERSION) e.add("v", `must be ${CONFIG_VERSION}`);
@@ -489,15 +541,12 @@ export function validateSiteConfig(x: unknown): Result<SiteConfig> {
     e.add("campaigns", `must be a list of at most ${LIMITS.campaigns} campaigns`);
   } else {
     x.campaigns.forEach((c, i) => {
-      const campaign = validateCampaign(c, `campaigns[${i}]`, e);
+      const campaign = validateCampaign(c, `campaigns[${i}]`, e, checkOrnaments);
       if (campaign) campaigns.push(campaign);
     });
-    const sorted = [...campaigns].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
-    for (let i = 1; i < sorted.length; i++) {
-      if (Date.parse(sorted[i]!.startsAt) < Date.parse(sorted[i - 1]!.endsAt)) {
-        e.add("campaigns", `${sorted[i]!.id} overlaps ${sorted[i - 1]!.id}`);
-      }
-    }
+    campaigns.forEach((a, i) => {
+      for (const b of campaigns.slice(i + 1)) if (campaignsOverlap(a, b)) e.add("campaigns", `${b.id} overlaps ${a.id}`);
+    });
     if (new Set(campaigns.map((c) => c.id)).size !== campaigns.length) e.add("campaigns", "ids must be unique");
   }
 

@@ -8,6 +8,7 @@ import "./stickers-sheet.css";
 import "./stickers-middle.css";
 import "./stickers-lower.css";
 import "./stickers-end.css";
+import "./stickers-try.css";
 import { env } from "cloudflare:workers";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -18,6 +19,8 @@ import { Agencies, Laptop, Tickets } from "../components/stickers/Lower";
 import { Advent, Labels, PeelSection, Seals } from "../components/stickers/Middle";
 import { Sheet, Tapes } from "../components/stickers/Sheet";
 import { StickerMotion, WAIT_SCRIPT } from "../components/stickers/StickerMotion";
+import { Tryout } from "../components/stickers/Tryout";
+import { ensureTryout, listTryoutThemes } from "../lib/server";
 import { currentAccount } from "../lib/next/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -53,7 +56,9 @@ function jsonLd(origin: string) {
       operatingSystem: "Any website that allows a script tag",
       description: SITE.description,
       featureList: [
-        "Christmas, New Year and Black Friday website themes",
+        "Christmas, Halloween, Eid, Valentine's, Black Friday and other holiday website themes",
+        "Campaigns that come back every year",
+        "Try any theme on the landing page itself",
         "Holiday banner with countdown timer",
         "Snow, confetti and sparkle effects",
         "Website ornaments such as snow on buttons and a Santa hat on the logo",
@@ -72,9 +77,12 @@ function jsonLd(origin: string) {
 }
 
 /** The sticker-table marketing page. Signed-in visitors go straight to their sites. */
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (await currentAccount()) redirect("/sites");
   const artBase = env.DELIVERY_ORIGIN;
+  // ?try=<theme>: this page wears a built-in theme through the real script (see lib/server/tryout.ts).
+  const [themes, trySite] = await Promise.all([listTryoutThemes(env), ensureTryout(env, (await searchParams).try)]);
+  const trying = trySite ? trySite.slice("tryout-".length) : null;
   // JSON.stringify output is safe in a script tag once "<" is escaped.
   const ld = JSON.stringify(jsonLd(env.APP_ORIGIN)).replace(/</g, "\\u003c");
   return (
@@ -83,12 +91,14 @@ export default async function Home() {
       {/* Runs before the hero paints, so its entrance never flashes. */}
       <script dangerouslySetInnerHTML={{ __html: WAIT_SCRIPT }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
+      {trySite && <script async src={`${artBase}/theme.js`} data-site={trySite} />}
       <a href="#main" className="s-skip">
         Skip to content
       </a>
       <main id="main">
         <Hero artBase={artBase} />
         <Tapes />
+        <Tryout themes={themes} active={trying} artBase={artBase} />
         <Sheet artBase={artBase} />
         <PeelSection artBase={artBase} />
         <Advent artBase={artBase} />

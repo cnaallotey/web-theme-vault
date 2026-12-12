@@ -1,0 +1,95 @@
+{
+  "id": "halloween",
+  "name": "Halloween",
+  "note": "Built-in theme (added Dec 7). Copy is placeholder text; artwork is placeholder until the artwork question in spec.md is settled.",
+  "document": {
+    "accent": "#ea580c",
+    "banner": {
+      "text": "Happy Halloween! Spooky deals all week.",
+      "position": "top",
+      "background": "#111827",
+      "color": "#fdba74",
+      "icon": "placeholder/halloween/pumpkin.svg",
+      "link": {
+        "url": "https://example.com/halloween",
+        "label": "Shop the spooky sale"
+      }
+    },
+    "particles": {
+      "kind": "bats",
+      "density": "low"
+    },
+    "elements": [
+      {
+        "target": "buttons",
+        "style": {
+          "background": "#ea580c",
+          "color": "#111827",
+          "borderColor": "#ea580c",
+          "hoverBackground": "#111827",
+          "borderRadius": 8,
+          "hoverColor": "#fdba74",
+          "shadow": "hard",
+          "shadowColor": "#111827"
+        }
+      },
+      {
+        "target": "links",
+        "style": {
+          "color": "#c2410c",
+          "hoverColor": "#7c2d12"
+        }
+      },
+      {
+        "target": "headings",
+        "style": {
+          "color": "#431407"
+        }
+      },
+      {
+        "target": "header",
+        "style": {
+          "background": "#111827",
+          "color": "#ffffff"
+        }
+      },
+      {
+        "target": "footer",
+        "style": {
+          "background": "#1c1917",
+          "color": "#fed7aa",
+          "decorationColor": "#ea580c"
+        },
+        "decoration": "zigzag"
+      }
+    ],
+    "ornaments": [
+      {
+        "art": "witch-hat",
+        "target": "logo",
+        "anchor": "top-left",
+        "size": 34,
+        "rotate": -18
+      },
+      {
+        "art": "spider-web",
+        "target": "header",
+        "anchor": "top-left",
+        "size": 56
+      },
+      {
+        "art": "ghost",
+        "target": "main-heading",
+        "anchor": "top-right",
+        "size": 32,
+        "motion": "float"
+      },
+      {
+        "art": "pumpkin",
+        "target": "product-cards",
+        "anchor": "bottom-right",
+        "size": 40
+      }
+    ]
+  }
+}

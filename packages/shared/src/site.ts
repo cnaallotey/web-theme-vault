@@ -46,3 +46,49 @@ export function parsePing(text: string): string | null {
     return null;
   }
 }
+
+/**
+ * Click reports (added Dec 7). The script sends one event per kind per page
+ * view, with only the site ID, the campaign ID and a one-letter kind, the same
+ * way as the ping: plain text, no cookies, nothing about the visitor.
+ */
+export const REPORT_EVENTS = {
+  s: "banner_view",
+  b: "banner_click",
+  v: "popup_view",
+  p: "popup_click",
+  c: "promo_copy",
+} as const;
+export type ReportEventCode = keyof typeof REPORT_EVENTS;
+export type ReportEvent = (typeof REPORT_EVENTS)[ReportEventCode];
+/** Views come with every page view, so they have their own rate limit and never crowd out clicks (Dec 12). */
+export const VIEW_EVENTS: readonly ReportEvent[] = ["banner_view", "popup_view"];
+export const EVENT_MAX_BYTES = 200;
+const CAMPAIGN_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function eventBody(siteId: string, campaignId: string, e: ReportEventCode): string {
+  return JSON.stringify({ site: siteId, c: campaignId, e });
+}
+
+export function parseEvent(text: string): { siteId: string; campaignId: string; event: ReportEvent } | null {
+  try {
+    const v: unknown = JSON.parse(text);
+    if (typeof v !== "object" || v === null) return null;
+    const { site, c, e } = v as { site?: unknown; c?: unknown; e?: unknown };
+    if (!isValidSiteId(site) || typeof c !== "string" || !CAMPAIGN_ID_PATTERN.test(c)) return null;
+    if (typeof e !== "string" || !Object.keys(REPORT_EVENTS).includes(e)) return null;
+    return { siteId: site, campaignId: c, event: REPORT_EVENTS[e as ReportEventCode] };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Click-to-pick: a preview link opened from the dashboard with
+ * ?theme_pick=1 lets the owner click an element on their own site to get its
+ * ID or class. The page and the dashboard talk with these messages only:
+ * the page says it is ready, the dashboard answers with the preview token,
+ * and only then does the page send the pick, to that dashboard's origin.
+ */
+export const PICK_PARAM = "theme_pick";
+export const PICK_MESSAGE = { ready: "themejs:pick-ready", hello: "themejs:pick-hello", picked: "themejs:picked" } as const;

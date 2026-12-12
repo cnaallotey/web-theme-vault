@@ -115,7 +115,7 @@ export function showPopup(o: PopupOptions): () => void {
     box.append(title);
     if (p.text) box.append(el("p", undefined, p.text));
     const acts = el("div", "acts");
-    if (p.promo) acts.append(promoNode(doc, p.promo));
+    if (p.promo) acts.append(promoNode(doc, p.promo, () => o.onEvent?.("c")));
     // Re-checked here even though the config was validated.
     const href = p.link ? safeHttpUrl(p.link.url) : null;
     if (p.link && href) {
@@ -123,6 +123,7 @@ export function showPopup(o: PopupOptions): () => void {
       a.href = href;
       a.rel = "noopener noreferrer";
       if (p.newTab) a.target = "_blank";
+      a.addEventListener("click", () => o.onEvent?.("p"));
       acts.append(a);
     }
     if (acts.childNodes.length) box.append(acts);

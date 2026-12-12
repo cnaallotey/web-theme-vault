@@ -169,3 +169,212 @@
     grid-column: 2;
   }
 }
+
+/* Campaign results: four totals, then a table by day. */
+.a-report-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+}
+.a-report-total {
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--a-line);
+  border-radius: 12px;
+}
+.a-report-total dt {
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.a-report-total dd {
+  margin: 0.2rem 0 0;
+  color: var(--s-ink);
+  font-size: 1.9rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.a-report-total .a-report-rate {
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.a-report-days caption {
+  padding-bottom: 0.75rem;
+  font-size: 0.85rem;
+  text-align: left;
+}
+.a-report-days tbody th {
+  padding: 0.8rem 0.75rem 0.8rem 0;
+  border-top: 1.5px solid var(--a-line);
+  color: var(--s-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.a-report-days td {
+  font-variant-numeric: tabular-nums;
+}
+.a-report-none {
+  max-width: 40rem;
+  margin: 0;
+}
+
+/* Files: the account's pictures and fonts, and the upload button used in the editor. */
+.a-upload {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.a-upload-hint {
+  color: var(--s-ink-soft);
+  font-size: 0.8rem;
+}
+.a-upload-error {
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.a-picture-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.a-picture-field select {
+  flex: 1 1 12rem;
+  width: auto;
+}
+.a-thumb {
+  flex: none;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--s-paper);
+}
+.a-files-usage {
+  margin: 0;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.a-files-help {
+  max-width: 40rem;
+  margin: 0.75rem 0 1.25rem;
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+}
+.a-files {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-file {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1.5px solid var(--a-line);
+}
+.a-file-look {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--s-paper);
+  color: var(--s-ink);
+  font-size: 1.6rem;
+}
+.a-file-look img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+.a-file-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.a-file-name {
+  overflow: hidden;
+  color: var(--s-ink);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a-file-meta {
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+}
+.a-file-delete .a-actions {
+  margin: 0;
+}
+.a-file-delete [role="alert"],
+.a-file-delete [role="status"] {
+  max-width: 18rem;
+}
+
+.a-report-actions {
+  margin: 1.25rem 0 0;
+}
+
+/* Billing (Dec 12): the mode note, the plan facts and the plan choices. */
+.a-billing-mode,
+.a-billing-done {
+  max-width: 72rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px dashed var(--s-ink);
+  border-radius: 12px;
+  background: var(--s-paper);
+}
+.a-billing-done {
+  border-style: solid;
+  border-color: var(--s-mint, #1f8a5b);
+}
+.a-billing-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+}
+.a-billing-facts dt {
+  color: var(--s-ink-soft);
+  font-size: 0.85rem;
+}
+.a-billing-facts dd {
+  margin: 0.15rem 0 0;
+  font-weight: 700;
+}
+.a-plans {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.a-plan {
+  padding: 1rem 1.1rem;
+  border: 2px solid var(--a-line);
+  border-radius: 14px;
+}
+.a-plan[aria-current="true"] {
+  border-color: var(--s-mat);
+}
+.a-plan h3 {
+  margin: 0;
+  font: 860 1.3rem/1.1 var(--s-display);
+}
+.a-plan p {
+  margin: 0.35rem 0;
+}
+.a-plan-price {
+  font-size: 1.15rem;
+  font-weight: 700;
+}

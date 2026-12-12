@@ -1,4 +1,4 @@
-import { isObject, parseUtc, validateSiteConfig, type SiteConfig } from "@theme/shared";
+import { isObject, ornamentList, parseUtc, validateSiteConfigWith, type SiteConfig } from "@theme/shared";
 
 export interface LoadedConfig {
   config: SiteConfig;
@@ -31,7 +31,8 @@ export async function fetchConfig(
     const receivedAt = Date.now();
     if (!isObject(body)) return null;
     const serverNow = parseUtc(body.now);
-    const result = validateSiteConfig(body.config);
+    // Ornaments are checked in full by the ornament engine, which is all that uses them.
+    const result = validateSiteConfigWith(body.config, ornamentList);
     if (serverNow === null || !result.ok || result.value.siteId !== siteId) return null;
     return { config: result.value, clockOffset: serverNow - receivedAt };
   } catch {

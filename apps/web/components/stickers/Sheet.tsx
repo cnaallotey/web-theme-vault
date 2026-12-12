@@ -8,7 +8,7 @@ import { CropMarks, Flake, RegMark } from "./Shapes";
  * shows, on the backing paper, where it sticks by default.
  */
 
-const TAPE = ["Christmas", "New Year", "Black Friday", "any website", "one script tag", "no plugin"];
+const TAPE = ["Christmas", "Halloween", "Eid", "Valentine's", "Independence Day", "Black Friday", "any website", "one script tag"];
 
 function TapeRow({ tone, dir }: { tone: string; dir: "l" | "r" }) {
   const words = [...TAPE, ...TAPE];

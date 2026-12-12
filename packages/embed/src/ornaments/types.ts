@@ -1,9 +1,10 @@
 import type { Ornament } from "@theme/shared";
+import type { LogoOptions } from "./logo";
 
 /**
  * The contract between theme.js and the separately loaded ornament engine
  * (ornaments.<hash>.js). The engine registers itself on window under
- * ENGINE_KEY; theme.js only ever calls `mount`.
+ * ENGINE_KEY; theme.js only ever calls `mount` and `swapLogo`.
  */
 
 export const ENGINE_KEY = "__themePlatformOrnaments";
@@ -23,4 +24,6 @@ export interface OrnamentEngine {
   v: 1;
   /** Draws the ornaments and keeps them in place. Returns a function that removes every trace. */
   mount(o: MountOptions): () => void;
+  /** Swaps the site's logo for the owner's picture (changed Dec 7). Returns a function that puts it back. */
+  swapLogo(o: LogoOptions): () => void;
 }

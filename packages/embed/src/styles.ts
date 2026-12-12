@@ -1,5 +1,6 @@
-import { fontFamily } from "@theme/shared";
+import { fontFamily, isCustomSelector } from "@theme/shared";
 import type { Decoration, ElementRule, ElementStyle, ElementTarget, Filter, HoverEffect, Shadow } from "@theme/shared";
+import { LINK, SELECTORS } from "./selectors";
 
 /**
  * Turns validated element rules into CSS for the host page.
@@ -8,33 +9,6 @@ import type { Decoration, ElementRule, ElementStyle, ElementTarget, Filter, Hove
  * word from a fixed list, so nothing a theme author types can become CSS
  * syntax. `!important` is needed to win over the site's own class-based styles.
  */
-
-const LINK = "a:not(.btn):not(.button):not([role=button])";
-const NOT_INPUT = ["submit", "button", "reset", "checkbox", "radio", "hidden", "range", "color", "file", "image"].map((t) => `:not([type=${t}])`).join("");
-
-export const SELECTORS: Record<ElementTarget, string[]> = {
-  buttons: [
-    "button",
-    "input[type=submit]",
-    "input[type=button]",
-    "input[type=reset]",
-    "[role=button]",
-    ".btn",
-    ".button",
-  ],
-  links: [LINK],
-  headings: ["h1", "h2", "h3", "h4", "h5", "h6"],
-  header: ["header", "[role=banner]"],
-  nav: ["nav a", "[role=navigation] a"],
-  footer: ["footer", "[role=contentinfo]"],
-  background: ["body"],
-  inputs: [`input${NOT_INPUT}`, "select", "textarea"],
-  images: ["img"],
-  prices: [".price", ".money", ".amount", ".price-item", "[itemprop=price]"],
-  // Common product card markup: Shopify and WooCommerce themes, schema.org Product.
-  cards: [".product-card", ".product-item", ".product-tile", ".product-grid-item", "li.product", "[data-product-id]", '[itemtype$="/Product"]'],
-  selection: ["::selection"],
-};
 
 // Links inside a themed header or footer take its text colour, so they stay readable.
 const NESTED_LINKS: Partial<Record<ElementTarget, string[]>> = {
@@ -145,8 +119,10 @@ export function buildCss(accent: string | undefined, rules: readonly ElementRule
   if (accent) out.push(`:root{--theme-accent:${accent}}`);
   // Links first, so header and footer link colours written later win.
   const ordered = [...rules].sort((a, b) => Number(b.target === "links") - Number(a.target === "links"));
-  for (const { target, style, decoration } of ordered) {
-    const sel = SELECTORS[target];
+  for (const { target, selector, style, decoration } of ordered) {
+    // A custom rule's ID or class is checked again here, so nothing else becomes a selector.
+    const sel = target === "custom" ? (isCustomSelector(selector) ? [selector] : []) : SELECTORS[target];
+    if (!sel.length) continue;
     // Selected text takes only colours; anything else would make the whole rule invalid.
     if (target === "selection") {
       out.push(block(sel, [style.background && important("background-color", style.background), style.color && important("color", style.color)].filter(Boolean) as string[]));

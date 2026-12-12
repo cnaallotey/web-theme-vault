@@ -7,8 +7,9 @@
  * theme into CSS on someone else's site.
  */
 
-import type { FontId } from "./fonts";
+import type { FontRef } from "./fonts";
 import type { Ornament } from "./ornaments";
+import type { Repeat } from "./schedule";
 
 export const CONFIG_VERSION = 1 as const;
 
@@ -25,13 +26,15 @@ export const ELEMENT_TARGETS = [
   "prices",
   "cards",
   "selection",
+  // An element the owner names by ID or class, typed or picked on their site (changed Dec 7).
+  "custom",
 ] as const;
 export type ElementTarget = (typeof ELEMENT_TARGETS)[number];
 
 export const DECORATIONS = ["snowcap", "candy-stripe", "sparkle", "confetti", "polka", "gingham", "zigzag", "glitter", "ribbon", "frost"] as const;
 export type Decoration = (typeof DECORATIONS)[number];
 
-export const PARTICLE_KINDS = ["snow", "confetti", "sparkle", "flakes", "stars", "hearts", "streamers", "balloons", "bubbles", "fireworks"] as const;
+export const PARTICLE_KINDS = ["snow", "confetti", "sparkle", "flakes", "stars", "hearts", "streamers", "balloons", "bubbles", "fireworks", "petals", "leaves", "bats"] as const;
 export type ParticleKind = (typeof PARTICLE_KINDS)[number];
 
 export const DENSITIES = ["low", "medium", "high"] as const;
@@ -202,11 +205,13 @@ export interface ElementStyle {
   underline?: Underline;
   hover?: HoverEffect;
   filter?: Filter;
-  font?: FontId;
+  font?: FontRef;
 }
 
 export interface ElementRule {
   target: ElementTarget;
+  /** Required when `target` is "custom", and only then: one ID or classes, see isCustomSelector. */
+  selector?: string;
   style: ElementStyle;
   decoration?: Decoration;
 }
@@ -268,7 +273,7 @@ export interface Banner {
   /** Opens the link in a new tab. */
   newTab?: boolean;
   promo?: Promo;
-  font?: FontId;
+  font?: FontRef;
 }
 
 export interface Popup {
@@ -300,7 +305,7 @@ export interface Popup {
   overlay?: boolean;
   size?: Size;
   pattern?: BannerPattern;
-  font?: FontId;
+  font?: FontRef;
   devices?: Devices;
 }
 
@@ -352,6 +357,15 @@ export interface ThemeDocument {
   /** Pictures attached to parts of the site (see ornaments.ts). At most 8. */
   ornaments?: Ornament[];
   popup?: Popup;
+  /** The site's logo swapped for an uploaded picture while the campaign runs (changed Dec 7). */
+  logo?: LogoSwap;
+}
+
+export interface LogoSwap {
+  /** An uploaded picture, see isUploadImageKey. */
+  image: string;
+  /** The logo's ID or class, see isCustomSelector. Found automatically when left out. */
+  selector?: string;
 }
 
 export interface Campaign {
@@ -360,6 +374,8 @@ export interface Campaign {
   startsAt: UtcDate;
   /** Exclusive. */
   endsAt: UtcDate;
+  /** Comes back every year on the same dates (see schedule.ts). Runs at most REPEAT_MAX_DAYS. */
+  repeat?: Repeat;
   theme: ThemeDocument;
 }
 
@@ -368,7 +384,7 @@ export interface SiteConfig {
   siteId: string;
   /** Extra path prefixes where nothing runs, on top of the default checkout paths. */
   excludePaths?: string[];
-  /** Never overlapping. */
+  /** Never overlapping, counting every year of yearly campaigns. */
   campaigns: Campaign[];
 }
 

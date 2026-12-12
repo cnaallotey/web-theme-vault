@@ -1,13 +1,20 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, type ReactNode } from "react";
 import type { ActionResult } from "../lib/next/action-result";
 import type { PreviewLinks } from "../app/(app)/actions";
 import { Button, Result } from "./ui";
 
 type Action<T = undefined> = (prev: ActionResult<T>, form: FormData) => Promise<ActionResult<T>>;
 
-/** A form bound to a server action, with its result shown under it. */
+/**
+ * A form bound to a server action, with its result shown under it.
+ *
+ * `keepValues` is for forms full of controlled editors (the theme editor):
+ * React resets a form after its action finishes, which leaves controlled
+ * selects and checkboxes showing their first values while the state behind
+ * them is current. Submitting through onSubmit skips that reset.
+ */
 export function ActionForm({
   action,
   hidden = {},
@@ -15,6 +22,7 @@ export function ActionForm({
   variant = "primary",
   children,
   className = "space-y-4",
+  keepValues = false,
 }: {
   action: Action;
   hidden?: Record<string, string>;
@@ -22,10 +30,23 @@ export function ActionForm({
   variant?: "primary" | "secondary" | "danger";
   children?: ReactNode;
   className?: string;
+  keepValues?: boolean;
 }) {
   const [result, formAction, pending] = useActionState(action, { ok: false });
   return (
-    <form action={formAction} className={className}>
+    <form
+      action={formAction}
+      className={className}
+      onSubmit={
+        keepValues
+          ? (e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+              startTransition(() => formAction(data));
+            }
+          : undefined
+      }
+    >
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -48,10 +69,13 @@ export function PreviewPanel({
   action,
   hidden,
   children,
+  note = "Previews use the last saved version. Save first to preview your changes.",
 }: {
   action: Action<PreviewLinks>;
   hidden: Record<string, string>;
   children?: ReactNode;
+  /** The line under the button. */
+  note?: string;
 }) {
   const [result, formAction, pending] = useActionState(action, { ok: false });
   const links = result.ok ? result.data : undefined;
@@ -66,7 +90,7 @@ export function PreviewPanel({
           {pending ? "Creating…" : "Create preview link"}
         </Button>
       </form>
-      <p className="a-hint">Previews use the last saved version. Save first to preview your changes.</p>
+      <p className="a-hint">{note}</p>
       <Result result={result} />
       {links && (
         <div className="space-y-3">

@@ -9,7 +9,7 @@ export const SITE = {
   name: "themejs",
   title: "Holiday themes for any website, one script tag | themejs",
   description:
-    "Add Christmas, New Year and Black Friday themes to any website with one script tag: holiday banners, countdown timers, snow effects, ornaments and restyled buttons. Join the waitlist.",
+    "Add Christmas, Halloween, Eid, Valentine's, Black Friday and other holiday themes to any website with one script tag: holiday banners, countdown timers, snow effects, ornaments and restyled buttons. Join the waitlist.",
   keywords: [
     "holiday website theme",
     "Christmas website theme",
@@ -39,7 +39,7 @@ export const STEPS = [
   },
   {
     title: "Pick a holiday theme",
-    body: "Start from Christmas, New Year or Black Friday. Change the banner text, colours, countdown, snow or confetti, ornaments and how your buttons, links and header look.",
+    body: "Start from one of twelve holidays, from Valentine's Day and Eid to Halloween and Christmas. Change the banner text, colours, countdown, snow or confetti, ornaments and how your buttons, links and header look.",
   },
   {
     title: "Set the dates and publish",
@@ -107,7 +107,7 @@ export const PLANNER_RANGE = { from: "11-16", to: "01-08" };
 export const AGENCY_POINTS = [
   {
     name: "Every client site in one account",
-    body: "Add as many sites as you manage and schedule each one's Christmas, New Year and Black Friday campaigns ahead of time.",
+    body: "Add as many sites as you manage and schedule each one's holiday campaigns ahead of time, or set them to come back every year.",
   },
   {
     name: "Preview links for client sign-off",
@@ -141,7 +141,7 @@ export const PLATFORM_GUIDES = [
 export const FAQ = [
   {
     q: "What is themejs?",
-    a: "themejs adds seasonal themes to any website with one script tag. You choose a Christmas, New Year or Black Friday theme, set the dates and publish. Your site shows a holiday banner, a countdown, falling snow, ornaments and restyled buttons, and the theme removes itself when the campaign ends.",
+    a: "themejs adds seasonal themes to any website with one script tag. You choose a holiday theme, such as Christmas, Halloween, Eid or Black Friday, set the dates and publish. Your site shows a holiday banner, a countdown, falling snow, ornaments and restyled buttons, and the theme removes itself when the campaign ends.",
   },
   {
     q: "How do I add a Christmas theme to my website?",

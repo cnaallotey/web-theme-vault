@@ -1,0 +1,136 @@
+/* The holiday planner (Dec 12): a year of holidays as sheets on the mat, grouped by month. */
+
+.a-plan-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+.a-plan-filter label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: min(100%, 18rem);
+  font-weight: 700;
+}
+
+.a-plan-month {
+  display: grid;
+  gap: 0.9rem;
+}
+/* The month is written by hand, like a label on a calendar page. */
+.a-plan-month-name {
+  margin: 0.75rem 0 0;
+  color: var(--s-mat);
+  font: 700 1.35rem/1.1 var(--s-hand);
+  rotate: -1.5deg;
+  transform-origin: left;
+}
+
+.a-plan {
+  position: relative;
+  padding: clamp(1rem, 2.5vw, 1.4rem) clamp(1rem, 3vw, 1.6rem);
+  border-radius: var(--a-radius);
+  background: #fff;
+  box-shadow:
+    0 1px 0 rgb(15 20 48 / 0.06),
+    0 18px 40px -28px rgb(15 20 48 / 0.35);
+}
+/* Near and not planned: a butter tab on the sheet's edge. */
+.a-plan[data-soon]::before {
+  content: "";
+  position: absolute;
+  inset: 0.9rem auto 0.9rem -0.35rem;
+  width: 0.7rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 0.4rem;
+  background: var(--s-butter);
+}
+.a-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.a-plan-head h3 {
+  margin: 0;
+  font: 860 1.25rem/1.15 var(--s-display);
+  font-variation-settings:
+    "opsz" 72,
+    "SOFT" 100,
+    "WONK" 1;
+}
+.a-plan-head p {
+  margin: 0;
+  color: var(--s-ink-soft);
+}
+.a-plan-head strong {
+  color: var(--s-ink);
+}
+.a-plan-rule {
+  max-width: 46rem;
+  margin: 0.35rem 0 0.75rem;
+  color: var(--s-ink-soft);
+  font-size: 0.88rem;
+}
+
+.a-plan-sites {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a-plan-site {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.55rem 0;
+  border-top: 1.5px solid var(--a-line);
+}
+.a-plan-site:first-child {
+  border-top: 0;
+}
+.a-plan-domain {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.a-plan-domain small {
+  color: var(--s-ink-soft);
+  font-weight: 500;
+}
+.a-plan-have {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--s-ink);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+.a-plan-have::before {
+  content: "";
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 50%;
+}
+.a-plan-site[data-covered="live"] .a-plan-have::before {
+  background: var(--s-pine);
+}
+.a-plan-site[data-covered="scheduled"] .a-plan-have::before {
+  background: var(--s-butter);
+}
+.a-plan-site[data-covered="draft"] .a-plan-have::before {
+  border-style: dashed;
+}
+.a-plan-none {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  color: #9c1f22;
+  font-weight: 650;
+}
+.a-plan-all {
+  margin-top: 0.75rem;
+}

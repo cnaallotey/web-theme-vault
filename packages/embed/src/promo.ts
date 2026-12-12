@@ -15,7 +15,8 @@ export const PROMO_CSS =
 
 const COPIED_MS = 2000;
 
-export function promoNode(doc: Document, promo: Promo): HTMLElement {
+/** `onCopy` runs on every click, whether or not the browser allows copying: the visitor meant to copy. */
+export function promoNode(doc: Document, promo: Promo, onCopy?: () => void): HTMLElement {
   const wrap = doc.createElement("span");
   wrap.className = "pc";
   if (promo.label) wrap.append(promo.label);
@@ -30,6 +31,7 @@ export function promoNode(doc: Document, promo: Promo): HTMLElement {
   status.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)";
   let timer: ReturnType<typeof setTimeout> | undefined;
   button.addEventListener("click", () => {
+    onCopy?.();
     const clip = doc.defaultView?.navigator.clipboard;
     clip
       ?.writeText(promo.code)
