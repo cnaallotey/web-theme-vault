@@ -225,7 +225,7 @@ describe("the alerts job", () => {
     for (let i = 0; i < ALERT_BATCH + extra; i++) await published(a.id, await site(a.id, `s${i}.example.com`), at(5 * HOUR), at(6 * HOUR));
     expect((await sendDueAlerts(env, mailer, APP, NOW)).announced).toBe(ALERT_BATCH);
     expect((await sendDueAlerts(env, mailer, APP, NOW)).announced).toBe(extra);
-  });
+  }, 20_000); // sets up 53 sites and campaigns, slow while the whole suite runs at once
 });
 
 describe("campaign groups", () => {
