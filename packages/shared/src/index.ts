@@ -13,3 +13,5 @@ export * from "./uploads";
 export * from "./holidays";
 export * from "./theme-problems";
 export * from "./contrast";
+export * from "./outline";
+export * from "./suggest";

@@ -5,6 +5,8 @@
  */
 
 export const PICKER_KEY = "__themePlatformPicker";
+/** The scan for theme suggestions (scan.<hash>.js, Dec 12) uses the same contract under its own key. */
+export const SCAN_KEY = "__themePlatformScan";
 
 export interface PickerOptions {
   win: Window;

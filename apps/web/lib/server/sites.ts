@@ -1,4 +1,4 @@
-import { isExcludePath, isHolidayKey, LIMITS, type HolidayKey } from "@theme/shared";
+import { DEFAULT_SITE_HOLIDAYS, isExcludePath, isHolidayKey, LIMITS, type HolidayKey } from "@theme/shared";
 import { AppError, notFound } from "./errors";
 import { assertSiteAllowed } from "./billing";
 import { normalizeDomain } from "./domain";
@@ -61,12 +61,13 @@ export async function createSite(env: Bindings, accountId: string, domainInput: 
   if (!domain) throw new AppError("invalid", "Enter a domain like shop.example.com");
   const existing = await env.DB.prepare("SELECT 1 FROM sites WHERE account_id = ? AND domain = ?").bind(accountId, domain).first();
   if (existing) throw new AppError("conflict", `${domain} is already one of your sites`);
-  // The plan's site limit (billing, Dec 12). Trial accounts have none for now.
+  // The plan's site limit (Dec 13).
   await assertSiteAllowed(env, accountId);
 
   const id = newSiteId();
-  await env.DB.prepare("INSERT INTO sites (id, account_id, domain, created_at) VALUES (?, ?, ?, ?)")
-    .bind(id, accountId, domain, now.toISOString())
+  // A new site starts with the holidays most sites mark (Dec 13).
+  await env.DB.prepare("INSERT INTO sites (id, account_id, domain, created_at, holidays) VALUES (?, ?, ?, ?, ?)")
+    .bind(id, accountId, domain, now.toISOString(), JSON.stringify(DEFAULT_SITE_HOLIDAYS))
     .run();
   // An empty config, so the script finds a valid answer as soon as it is installed.
   await writeSiteConfig(env, id, now);

@@ -170,7 +170,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                   <tr>
                     <th scope="col">Campaign</th>
                     <th scope="col">Status</th>
-                    <th scope="col">Banner views</th>
+                    <th scope="col">Banner views (estimated)</th>
                     <th scope="col">Banner clicks</th>
                     <th scope="col">Popup views</th>
                     <th scope="col">Popup clicks</th>

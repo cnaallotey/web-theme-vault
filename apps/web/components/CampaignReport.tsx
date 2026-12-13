@@ -55,8 +55,11 @@ export function ReportDays({ days, caption }: { days: Report["days"]; caption: s
   );
 }
 
-/** `campaignId` adds the CSV download, on the agency's campaign page only (the export route is for the team). */
-export function CampaignReport({ report, campaignId }: { report: Report; campaignId?: string }) {
+/**
+ * `download` adds the CSV download: the team's export route on the agency's
+ * campaign page, the client's own route on the client page (Dec 13).
+ */
+export function CampaignReport({ report, download }: { report: Report; download?: string }) {
   if (!report.days.length) {
     return (
       <p className="a-muted a-report-none">
@@ -68,10 +71,10 @@ export function CampaignReport({ report, campaignId }: { report: Report; campaig
   return (
     <>
       <ReportTotals totals={report.totals} />
-      <ReportDays days={report.days} caption="By day, in UTC. Only days with activity are listed. Banner views are counted from 12 December 2026." />
-      {campaignId && (
+      <ReportDays days={report.days} caption="By day, in UTC. Only days with activity are listed. Banner views are counted from 12 December 2026; from 13 December view numbers are estimates from 1 in 10 page views." />
+      {download && (
         <p className="a-report-actions">
-          <a href={`/reports/export?campaign=${encodeURIComponent(campaignId)}`} className="a-btn a-btn-secondary" download>
+          <a href={download} className="a-btn a-btn-secondary" download>
             Download as CSV
           </a>
         </p>

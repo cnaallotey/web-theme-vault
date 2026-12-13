@@ -28,6 +28,8 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.useFakeTimers({ now: Date.parse(LIVE) });
   localStorage.setItem(`tpv1:ping:${SITE}`, String(Date.parse(LIVE))); // No install ping in these tests.
+  // Views are sampled 1 in 10 (Dec 13): these page views are among the ones reported.
+  vi.spyOn(Math, "random").mockReturnValue(0.05);
   // A real link click would leave the page.
   document.addEventListener("click", (e) => e.preventDefault(), true);
 });
@@ -101,5 +103,19 @@ describe("click reports", () => {
     expect(onEvent.mock.calls.map(([e]) => e)).toEqual(["v", "c", "p"]);
     stop();
     delete (window as any)[POPUP_KEY];
+  });
+
+  it("report only 1 in 10 page views' banner views (Dec 13), but every click", async () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const { eventSender } = await import("../src/ping");
+    const f = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
+    const send = eventSender(CDN, SITE, "cmp_1", f, () => 0.5);
+    send("s");
+    send("v");
+    send("b");
+    expect(f.mock.calls.map(([, init]) => JSON.parse(String(init!.body)).e)).toEqual(["b"]);
+    const lucky = eventSender(CDN, SITE, "cmp_1", f, () => 0.09);
+    lucky("s");
+    expect(f).toHaveBeenCalledTimes(2);
   });
 });

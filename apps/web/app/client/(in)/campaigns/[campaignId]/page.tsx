@@ -43,7 +43,7 @@ export default async function ClientCampaignPage({ params }: { params: Promise<{
 
       {(c.state !== "draft" || c.report.days.length > 0) && (
         <Card title="Results">
-          <CampaignReport report={c.report} />
+          <CampaignReport report={c.report} download={`/client/campaigns/${encodeURIComponent(c.id)}/report`} />
         </Card>
       )}
     </>

@@ -1,4 +1,4 @@
-import { LIMITS, ORNAMENT_LIMITS, ORNAMENT_TARGETS, PICK_PARAM, REPORT_EVENTS } from "@theme/shared";
+import { LIMITS, ORNAMENT_LIMITS, ORNAMENT_TARGETS, PICK_PARAM, REPORT_EVENTS, SCAN_VALUE } from "@theme/shared";
 import { installSnippet } from "../install-snippet";
 import type { Article } from "./types";
 
@@ -84,7 +84,7 @@ export const DEVELOPERS: Article[] = [
         ["`tpv1:closed:<campaign>`", "localStorage", "The visitor closed this campaign's banner."],
         ["`tpv1:popup:<campaign>`", "localStorage or sessionStorage", "The popup was seen (once, or this visit)."],
         ["`tpv1:ping:<site>`", "localStorage", "When the install ping was last sent."],
-        ["`tpv1:preview`, `tpv1:pick`", "sessionStorage", "Only on preview links: the preview token for this tab, and whether click-to-pick is on."],
+        ["`tpv1:preview`, `tpv1:pick`", "sessionStorage", "Only on preview links: the preview token for this tab, and whether click-to-pick or a scan is on."],
       ] } },
       { p: "None of these identify a person. Whether you need consent for them depends on your law and your setup; check with your own adviser." },
     ],
@@ -102,6 +102,7 @@ export const DEVELOPERS: Article[] = [
         "`?theme_preview=off` leaves preview mode in that tab.",
         "An expired or wrong token is dropped and the live site shows instead.",
         `\`?${PICK_PARAM}=1\` together with a working preview link turns on click-to-pick, which the dashboard uses to choose an ornament's element. On its own it does nothing.`,
+        `\`?${PICK_PARAM}=${SCAN_VALUE}\` with a working preview link shows the scan bar for theme suggestions instead, and the theme is not drawn, so the scan reads the site as it is.`,
       ] },
       { p: "To try the script on a staging copy, add the staging host as its own site in the dashboard: events and the install ping count only on a site's own domain (and `www.` of it)." },
     ],
@@ -154,7 +155,7 @@ export const DEVELOPERS: Article[] = [
       { p: `Everything is served from \`${c.delivery}\`. All of it is public: it holds only what visitors would see anyway.` },
       { table: { head: ["Request", "What", "Caching"], rows: [
         ["`GET /theme.js`", "The script, under 15 KB compressed.", "5 minutes, served stale for a day while it refreshes."],
-        ["`GET /effects.<hash>.js`, `/ornaments.<hash>.js`, `/popup.<hash>.js`, `/picker.<hash>.js`", "Parts loaded only when a theme needs them.", "A year; the name changes with the contents."],
+        ["`GET /effects.<hash>.js`, `/ornaments.<hash>.js`, `/popup.<hash>.js`, `/picker.<hash>.js`, `/scan.<hash>.js`", "Parts loaded only when a theme or a preview link needs them.", "A year; the name changes with the contents."],
         ["`GET /v1/config/<site>`", "The site's published campaigns as JSON.", "60 seconds, so edits reach visitors within a few minutes."],
         ["`GET /v1/preview/<token>`", "A draft for a preview link.", "Never cached."],
         ["`GET /v1/assets/<key>`, `/fonts/<file>`", "Pictures and fonts.", "A day."],

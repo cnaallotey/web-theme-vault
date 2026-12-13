@@ -11,7 +11,7 @@ const pages = import.meta.glob("../app/\\(app\\)/**/page.tsx", { query: "?raw", 
 const layouts = import.meta.glob("../app/\\(app\\)/layout.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const actionFiles = import.meta.glob("../app/\\(app\\)/*actions.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 const kits = import.meta.glob("../app/\\(app\\)/action-kit.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-// Every dashboard action file (actions.ts; group-actions.ts from Dec 11; planner-actions.ts from Dec 12), as one source.
+// Every dashboard action file (actions.ts; group-actions.ts from Dec 11; planner-actions.ts and suggest-actions.ts from Dec 12), as one source.
 const allActions = Object.values(actionFiles).join("\n");
 const kit = Object.values(kits)[0] ?? "";
 
@@ -19,7 +19,7 @@ describe("dashboard route guards", () => {
   it("finds the dashboard files", () => {
     expect(Object.keys(pages).length).toBeGreaterThanOrEqual(5);
     expect(Object.keys(layouts)).toHaveLength(1);
-    expect(Object.keys(actionFiles).sort()).toEqual(["../app/(app)/actions.ts", "../app/(app)/billing-actions.ts", "../app/(app)/brand-actions.ts", "../app/(app)/group-actions.ts", "../app/(app)/planner-actions.ts"]);
+    expect(Object.keys(actionFiles).sort()).toEqual(["../app/(app)/actions.ts", "../app/(app)/billing-actions.ts", "../app/(app)/brand-actions.ts", "../app/(app)/group-actions.ts", "../app/(app)/planner-actions.ts", "../app/(app)/suggest-actions.ts"]);
     expect(kit).toBeTruthy();
   });
 
@@ -61,6 +61,8 @@ describe("dashboard route guards", () => {
     for (const name of ["startHolidayCampaignAction", "startHolidayGroupAction", "saveSiteHolidaysAction"]) expect(need(name), name).toBe("edit");
     // White label (Dec 12): clients see it at once, so it needs publish.
     expect(need("saveBrandingAction")).toBe("publish");
+    // Suggestions (Dec 12): a scan and a suggestion change nothing until the theme is saved.
+    for (const name of ["startScanAction", "suggestThemeAction"]) expect(need(name), name).toBe("edit");
     // Billing (Dec 12): owners only.
     for (const name of ["startCheckoutAction", "openPortalAction", "cancelLocalPlanAction"]) expect(need(name), name).toBe("billing");
     expect(source).toMatch(/setGroupDates\(env, s\.accountId, id, dates, new Date\(\), can\(s\.role, "publish"\)\)/);
@@ -69,7 +71,8 @@ describe("dashboard route guards", () => {
     expect(source).toMatch(/updateCampaign\(env, s\.accountId, id, patch, new Date\(\), can\(s\.role, "publish"\)\)/);
 
     // Opening Stripe's billing page (Dec 12) changes nothing by itself.
-    const unlogged = ["campaignPreviewAction", "themePreviewAction", "startPickAction", "saveAlertPrefsAction", "openPortalAction"];
+    // A scan only opens the site, like a pick; the suggestion it leads to is logged (Dec 12).
+    const unlogged = ["campaignPreviewAction", "themePreviewAction", "startPickAction", "startScanAction", "saveAlertPrefsAction", "openPortalAction"];
     for (const body of source.split(/\nexport async function /).slice(1)) {
       const name = body.slice(0, body.indexOf("("));
       if (!unlogged.includes(name)) expect(body, name).toMatch(/await (log|logEach)\(s, /);
@@ -91,6 +94,20 @@ describe("dashboard route handlers", () => {
   it.each(Object.entries(dashboardRoutes))("%s checks the session first and answers 404 for anything not the account's", (_path, source) => {
     expect(source).toMatch(/const session = await currentAccount\(\);\s*if \(!session\) return /);
     expect(source).toMatch(/session\.accountId/);
+    expect(source).toMatch(/status: 404/);
+    expect(source).toMatch(/"Cache-Control": "private, no-store"/);
+  });
+});
+
+// The client's report download (Dec 13).
+const clientRoutes = import.meta.glob("../app/client/**/route.ts", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+
+describe("client route handlers", () => {
+  it("finds them", () => expect(Object.keys(clientRoutes)).toEqual(["../app/client/(in)/campaigns/[campaignId]/report/route.ts"]));
+
+  it.each(Object.entries(clientRoutes))("%s checks the client session first and answers 404 for anything not theirs", (_path, source) => {
+    expect(source).toMatch(/const session = await currentClient\(\);\s*if \(!session\) return /);
+    expect(source).toMatch(/getClientCampaign\(env, session\.email, /);
     expect(source).toMatch(/status: 404/);
     expect(source).toMatch(/"Cache-Control": "private, no-store"/);
   });

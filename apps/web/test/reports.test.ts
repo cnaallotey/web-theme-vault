@@ -164,7 +164,7 @@ describe("CSV exports", () => {
     const one = campaignReportCsv(await getCampaignReport(env, a.id, campaign));
     expect(one.startsWith("\uFEFF")).toBe(true);
     expect(one.split("\r\n").slice(0, 3)).toEqual([
-      '\uFEFF"Day (UTC)","Banner views","Banner clicks","Popup views","Popup button clicks","Codes copied"',
+      '\uFEFF"Day (UTC)","Banner views (estimated)","Banner clicks","Popup views (estimated)","Popup button clicks","Codes copied"',
       '"2026-12-12",200,5,0,0,0',
       '"Total",200,5,0,0,0',
     ]);

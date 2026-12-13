@@ -1,102 +1,93 @@
-import { applySubscription, billingConfig, type PaidPlan } from "./billing";
-import { verifyStripeSignature } from "./stripe";
+import { applySubscription, billingConfig, planOfPrice } from "./billing";
+import { chargebeeGet, checkWebhookAuth, type Fetch } from "./chargebee";
 import type { Bindings } from "./types";
 
 /**
- * Stripe's webhook for billing (Dec 12). Each event is checked against the
- * endpoint's signing secret, handled once (retries change nothing), and older
- * events that arrive late never undo newer ones. The plan comes from the
- * price, so a change made in Stripe's billing page is followed too.
+ * Chargebee's webhook for billing (Dec 13). Chargebee signs nothing, so:
+ * 1. the request must carry the Basic Auth set on the webhook in Chargebee;
+ * 2. only the event ID is taken from the body: the event itself is fetched again
+ *    from Chargebee's API, so a forged body changes nothing;
+ * 3. each event is handled once (retries change nothing), and an older change
+ *    never undoes a newer one (Chargebee's resource_version, in milliseconds).
+ * The plan comes from the item price, so a change made on Chargebee's billing
+ * page is followed too. The customer ID is the account ID (set at checkout).
  */
 
-interface StripeEvent {
-  id: string;
-  type: string;
-  created: number;
-  data: { object: Record<string, unknown> };
+interface ChargebeeSubscription {
+  id?: string;
+  customer_id?: string;
+  status?: string;
+  current_term_end?: number;
+  resource_version?: number;
+  subscription_items?: { item_price_id?: string; item_type?: string }[];
 }
 
-interface StripeSubscription {
-  id: string;
-  customer: string;
-  status: string;
-  cancel_at_period_end?: boolean;
-  current_period_end?: number;
-  metadata?: Record<string, string>;
-  items?: { data?: { price?: { id?: string }; current_period_end?: number }[] };
+interface ChargebeeEvent {
+  id?: string;
+  event_type?: string;
+  occurred_at?: number;
+  content?: { subscription?: ChargebeeSubscription };
 }
 
 export type WebhookResult = { status: number; body: string };
 
 const iso = (seconds: number | undefined) => (typeof seconds === "number" ? new Date(seconds * 1000).toISOString() : null);
+const EVENT_ID = /^[A-Za-z0-9_-]{1,40}$/;
 
-async function accountFor(env: Bindings, metadataAccount: string | undefined, customer: string | undefined): Promise<string | null> {
-  if (metadataAccount) {
-    const a = await env.DB.prepare("SELECT id FROM accounts WHERE id = ?").bind(metadataAccount).first<{ id: string }>();
-    if (a) return a.id;
-  }
-  if (customer) {
-    const s = await env.DB.prepare("SELECT account_id FROM subscriptions WHERE customer_id = ?").bind(customer).first<{ account_id: string }>();
-    if (s) return s.account_id;
-  }
-  return null;
-}
-
-export async function handleStripeWebhook(env: Bindings, rawBody: string, signature: string | null, now = new Date()): Promise<WebhookResult> {
+export async function handleChargebeeWebhook(env: Bindings, rawBody: string, authorization: string | null, now = new Date(), fetchImpl: Fetch = fetch): Promise<WebhookResult> {
   const config = billingConfig(env);
-  if (config.mode !== "stripe") return { status: 503, body: "Billing is not set up" };
-  if (!(await verifyStripeSignature(rawBody, signature, config.webhookSecret, now))) return { status: 400, body: "Bad signature" };
-  let event: StripeEvent;
+  if (config.mode !== "chargebee") return { status: 503, body: "Billing is not set up" };
+  if (!checkWebhookAuth(authorization, config.webhookUser, config.webhookPassword)) return { status: 401, body: "Not authorised" };
+  let id: unknown;
   try {
-    event = JSON.parse(rawBody) as StripeEvent;
+    id = (JSON.parse(rawBody) as { id?: unknown }).id;
   } catch {
     return { status: 400, body: "Bad JSON" };
   }
-  if (typeof event.id !== "string" || typeof event.type !== "string") return { status: 400, body: "Bad event" };
-  const seen = await env.DB.prepare("SELECT 1 FROM billing_events WHERE id = ?").bind(event.id).first();
+  if (typeof id !== "string" || !EVENT_ID.test(id)) return { status: 400, body: "Bad event" };
+  const seen = await env.DB.prepare("SELECT 1 FROM billing_events WHERE id = ?").bind(id).first();
   if (seen) return { status: 200, body: "Already handled" };
 
-  const planOf = (price: string | undefined): PaidPlan | null =>
-    price === config.prices.shop ? "shop" : price === config.prices.agency ? "agency" : null;
+  // The trusted copy, from Chargebee itself. A failure answers 503 so Chargebee retries.
+  let event: ChargebeeEvent;
+  try {
+    event = (await chargebeeGet<{ event?: ChargebeeEvent }>(config.access, `events/${encodeURIComponent(id)}`, fetchImpl)).event ?? {};
+  } catch {
+    return { status: 503, body: "Could not confirm the event" };
+  }
+  if (event.id !== id || typeof event.event_type !== "string") return { status: 400, body: "Unknown event" };
 
-  const obj = event.data?.object ?? {};
   let note = "Ignored";
-  if (event.type === "checkout.session.completed" && obj.mode === "subscription") {
-    // Links the Stripe customer to the account; the subscription events carry the plan and status.
-    const accountId = await accountFor(env, (obj.client_reference_id as string) ?? undefined, undefined);
-    if (accountId && typeof obj.customer === "string") {
-      await env.DB.prepare("UPDATE subscriptions SET customer_id = ?, subscription_id = COALESCE(subscription_id, ?) WHERE account_id = ? AND provider = 'stripe'")
-        .bind(obj.customer, typeof obj.subscription === "string" ? obj.subscription : null, accountId)
-        .run();
-      note = "Linked";
-    }
-  } else if (event.type.startsWith("customer.subscription.")) {
-    const sub = obj as unknown as StripeSubscription;
-    const item = sub.items?.data?.[0];
-    const plan = planOf(item?.price?.id);
-    const accountId = await accountFor(env, sub.metadata?.account_id, sub.customer);
-    if (!plan || !accountId) {
-      console.error(`Stripe ${event.type} ${event.id}: unknown ${plan ? "account" : "price"}`);
-      note = "Unknown account or price";
+  const sub = event.content?.subscription;
+  if (event.event_type.startsWith("subscription_") && sub) {
+    const item = sub.subscription_items?.find((i) => i.item_type === "plan") ?? sub.subscription_items?.[0];
+    const price = planOfPrice(config.prices, item?.item_price_id);
+    const account = sub.customer_id
+      ? await env.DB.prepare("SELECT id FROM accounts WHERE id = ?").bind(sub.customer_id).first<{ id: string }>()
+      : null;
+    if (!price || !account || typeof sub.status !== "string") {
+      console.error(`Chargebee ${event.event_type} ${id}: unknown ${price ? "account" : "item price"}`);
+      note = "Unknown account or item price";
     } else {
       await applySubscription(
         env,
         {
-          accountId,
-          provider: "stripe",
-          customerId: sub.customer,
-          subscriptionId: sub.id,
-          plan,
-          status: event.type === "customer.subscription.deleted" ? "canceled" : sub.status,
-          currentPeriodEnd: iso(sub.current_period_end ?? item?.current_period_end),
-          cancelAtPeriodEnd: !!sub.cancel_at_period_end,
-          eventAt: event.created,
+          accountId: account.id,
+          provider: "chargebee",
+          customerId: sub.customer_id ?? null,
+          subscriptionId: sub.id ?? null,
+          plan: price.plan,
+          interval: price.interval,
+          status: event.event_type === "subscription_deleted" ? "cancelled" : sub.status,
+          currentPeriodEnd: iso(sub.current_term_end),
+          cancelAtPeriodEnd: sub.status === "non_renewing",
+          eventAt: typeof sub.resource_version === "number" ? sub.resource_version : (event.occurred_at ?? 0) * 1000,
         },
         now,
       );
       note = "Applied";
     }
   }
-  await env.DB.prepare("INSERT OR IGNORE INTO billing_events (id, type, received_at) VALUES (?, ?, ?)").bind(event.id, event.type, now.toISOString()).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO billing_events (id, type, received_at) VALUES (?, ?, ?)").bind(id, event.event_type, now.toISOString()).run();
   return { status: 200, body: note };
 }

@@ -1,87 +1,98 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  accountPlan,
   assertSiteAllowed,
   billingConfig,
   cancelLocalPlan,
+  checkWebhookAuth,
   createSite,
+  endTrialsIfBilling,
   getBilling,
-  handleStripeWebhook,
+  handleChargebeeWebhook,
   openBillingPortal,
-  signStripePayload,
   startCheckout,
-  verifyStripeSignature,
   type Session,
 } from "../lib/server";
 import { NOW, makeAccount } from "./helpers";
 
-/** Billing (added Dec 12): Stripe in test mode only, plan limits, and the webhook. */
+/** Billing (Dec 13): Chargebee with Paystack, on Chargebee's test site only; plan limits and the webhook. */
 
 const refused = (p: Promise<unknown>, code: string) => expect(p).rejects.toMatchObject({ code });
-const WHSEC = "whsec_test_secret";
-const STRIPE = {
-  BILLING_MODE: "stripe",
+const PASSWORD = "a-long-webhook-password";
+const CB = {
+  BILLING_MODE: "chargebee",
   APP_ORIGIN: "https://app.example.test",
-  STRIPE_SECRET_KEY: "sk_test_abc",
-  STRIPE_WEBHOOK_SECRET: WHSEC,
-  STRIPE_PRICE_SHOP: "price_shop",
-  STRIPE_PRICE_AGENCY: "price_agency",
+  CHARGEBEE_SITE: "themejs-test",
+  CHARGEBEE_API_KEY: "test_abc",
+  CHARGEBEE_WEBHOOK_USER: "themejs",
+  CHARGEBEE_WEBHOOK_PASSWORD: PASSWORD,
+  CHARGEBEE_PRICE_SHOP_MONTH: "shop-USD-monthly",
+  CHARGEBEE_PRICE_SHOP_YEAR: "shop-USD-yearly",
+  CHARGEBEE_PRICE_AGENCY_MONTH: "agency-USD-monthly",
+  CHARGEBEE_PRICE_AGENCY_YEAR: "agency-USD-yearly",
 };
-const stripeEnv = { ...env, ...STRIPE };
+const cbEnv = { ...env, ...CB };
 const localEnv = { ...env, BILLING_MODE: "local", APP_ORIGIN: "http://localhost:5173" };
+const AUTH = `Basic ${btoa(`themejs:${PASSWORD}`)}`;
 
 let a: { id: string; name: string; email: string };
 let session: Session;
-let calls: { url: string; body: URLSearchParams }[];
+let calls: { url: string; method: string; auth: string | null; body: URLSearchParams }[];
 const rand = () => Math.random().toString(36).slice(2, 10);
 
-/** A fake Stripe API answering with `answer`, recording each call. */
-const fakeStripe =
-  (answer: Record<string, unknown>, status = 200): typeof fetch =>
+/** A fake Chargebee API: answers `answer`, or for GET events/{id} the event stored in `events`. */
+const events = new Map<string, unknown>();
+const fakeChargebee =
+  (answer: Record<string, unknown> = {}, status = 200): typeof fetch =>
   async (input, init) => {
-    calls.push({ url: String(input), body: new URLSearchParams(String(init?.body ?? "")) });
+    const url = String(input);
+    calls.push({ url, method: init?.method ?? "GET", auth: new Headers(init?.headers).get("authorization"), body: new URLSearchParams(String(init?.body ?? "")) });
+    const id = /\/events\/([^/?]+)$/.exec(url)?.[1];
+    if (id) return events.has(id) ? Response.json({ event: events.get(id) }) : Response.json({ api_error_code: "resource_not_found" }, { status: 404 });
     return new Response(JSON.stringify(answer), { status });
   };
 
 const at = (offsetS = 0) => new Date(NOW.getTime() + offsetS * 1000);
 let eventN = 0;
-function subEvent(type: string, sub: Partial<{ status: string; price: string; account: string; customer: string; cancel: boolean }>, createdOffset = 0) {
-  return {
-    id: `evt_${rand()}${eventN++}`,
-    type,
-    created: Math.floor(NOW.getTime() / 1000) + createdOffset,
-    data: {
-      object: {
+/** A Chargebee subscription event, stored in the fake API so the handler can fetch it again. */
+function subEvent(type: string, sub: Partial<{ status: string; price: string; customer: string }> = {}, versionOffset = 0) {
+  const event = {
+    id: `ev_${rand()}${eventN++}`,
+    event_type: type,
+    occurred_at: Math.floor(NOW.getTime() / 1000),
+    api_version: "v2",
+    content: {
+      subscription: {
         id: `sub_${a.id}`,
-        customer: sub.customer ?? `cus_${a.id}`,
+        customer_id: sub.customer ?? a.id,
         status: sub.status ?? "active",
-        cancel_at_period_end: sub.cancel ?? false,
-        current_period_end: Math.floor(NOW.getTime() / 1000) + 30 * 86400,
-        metadata: { account_id: sub.account ?? a.id },
-        items: { data: [{ price: { id: sub.price ?? "price_agency" } }] },
+        current_term_end: Math.floor(NOW.getTime() / 1000) + 30 * 86400,
+        resource_version: NOW.getTime() + versionOffset,
+        subscription_items: [{ item_price_id: sub.price ?? "agency-USD-monthly", item_type: "plan", quantity: 1 }],
       },
     },
   };
+  events.set(event.id, event);
+  return event;
 }
-async function deliver(event: unknown, now = NOW, secret = WHSEC) {
-  const body = JSON.stringify(event);
-  return handleStripeWebhook(stripeEnv, body, await signStripePayload(body, secret, now), now);
-}
+const deliver = (event: { id: string }, auth: string | null = AUTH, body = JSON.stringify(event)) => handleChargebeeWebhook(cbEnv, body, auth, NOW, fakeChargebee());
 const planOf = async () => (await getBilling(env, a.id)).plan;
 
 beforeEach(async () => {
   calls = [];
-  a = await makeAccount("Billing Agency");
+  a = await makeAccount("Billing Agency", "trial");
   session = { userId: `usr_${rand()}`, accountId: a.id, email: a.email, accountName: a.name, role: "owner" };
 });
 
 describe("billing settings", () => {
-  it("are off unless set, and refuse live Stripe keys", () => {
+  it("are off unless set, and refuse live Chargebee keys", () => {
     expect(billingConfig({})).toEqual({ mode: "off" });
-    expect(billingConfig({ ...STRIPE, STRIPE_SECRET_KEY: "sk_live_123" })).toMatchObject({ mode: "off", problem: expect.stringContaining("test mode only") });
-    expect(billingConfig({ ...STRIPE, STRIPE_SECRET_KEY: "rk_live_123" }).mode).toBe("off");
-    expect(billingConfig({ ...STRIPE, STRIPE_PRICE_SHOP: "" }).mode).toBe("off");
-    expect(billingConfig(STRIPE)).toMatchObject({ mode: "stripe", prices: { shop: "price_shop", agency: "price_agency" } });
+    expect(billingConfig({ ...CB, CHARGEBEE_API_KEY: "live_123" })).toMatchObject({ mode: "off", problem: expect.stringContaining("live") });
+    expect(billingConfig({ ...CB, CHARGEBEE_PRICE_SHOP_YEAR: "" }).mode).toBe("off");
+    expect(billingConfig({ ...CB, CHARGEBEE_WEBHOOK_PASSWORD: "short" }).mode).toBe("off");
+    expect(billingConfig({ ...CB, CHARGEBEE_SITE: "evil.example/x" }).mode).toBe("off");
+    expect(billingConfig(CB)).toMatchObject({ mode: "chargebee", access: { site: "themejs-test" }, prices: { shop: { year: "shop-USD-yearly" } } });
   });
 
   it("allow local billing on localhost only", () => {
@@ -91,113 +102,137 @@ describe("billing settings", () => {
 });
 
 describe("checkout", () => {
-  it("opens a Stripe Checkout page for the plan's price, tied to the account", async () => {
-    const url = await startCheckout(stripeEnv, session, "shop", NOW, fakeStripe({ url: "https://checkout.stripe.com/c/pay/cs_test_1" }));
-    expect(url).toBe("https://checkout.stripe.com/c/pay/cs_test_1");
-    expect(calls[0]!.url).toBe("https://api.stripe.com/v1/checkout/sessions");
-    const body = Object.fromEntries(calls[0]!.body);
-    expect(body).toMatchObject({
-      mode: "subscription",
-      "line_items[0][price]": "price_shop",
-      client_reference_id: a.id,
-      "subscription_data[metadata][account_id]": a.id,
-      customer_email: a.email,
-      success_url: "https://app.example.test/billing?checkout=done",
+  it("opens Chargebee's checkout for the plan and interval, with the account as the customer", async () => {
+    const page = "https://themejs-test.chargebee.com/pages/v4/abc/";
+    expect(await startCheckout(cbEnv, session, "shop", "year", NOW, fakeChargebee({ hosted_page: { url: page } }))).toBe(page);
+    expect(calls[0]).toMatchObject({ url: "https://themejs-test.chargebee.com/api/v2/hosted_pages/checkout_new_for_items", method: "POST", auth: `Basic ${btoa("test_abc:")}` });
+    expect(Object.fromEntries(calls[0]!.body)).toEqual({
+      "subscription_items[item_price_id][0]": "shop-USD-yearly",
+      "subscription_items[quantity][0]": "1",
+      "customer[id]": a.id,
+      "customer[email]": a.email,
+      redirect_url: "https://app.example.test/billing?checkout=done",
+      cancel_url: "https://app.example.test/billing?checkout=cancelled",
     });
+    await startCheckout(cbEnv, session, "agency", "something", NOW, fakeChargebee({ hosted_page: { url: page } }));
+    expect(calls[1]!.body.get("subscription_items[item_price_id][0]")).toBe("agency-USD-monthly");
   });
 
-  it("refuses an unknown plan, billing that is off, and a strange answer from Stripe", async () => {
-    await refused(startCheckout(stripeEnv, session, "enterprise", NOW, fakeStripe({})), "invalid");
-    await refused(startCheckout(env, session, "shop", NOW, fakeStripe({})), "unavailable");
-    await refused(startCheckout(stripeEnv, session, "shop", NOW, fakeStripe({ url: "https://evil.example/pay" })), "unavailable");
-    await refused(startCheckout(stripeEnv, session, "shop", NOW, fakeStripe({ error: { message: "no" } }, 402)), "unavailable");
-    await refused(startCheckout({ ...stripeEnv, STRIPE_SECRET_KEY: "sk_live_x" }, session, "shop", NOW, fakeStripe({ url: "https://checkout.stripe.com/x" })), "unavailable");
+  it("refuses an unknown plan, billing that is off, a live key, and a strange answer", async () => {
+    await refused(startCheckout(cbEnv, session, "enterprise", "month", NOW, fakeChargebee()), "invalid");
+    await refused(startCheckout(env, session, "shop", "month", NOW, fakeChargebee()), "unavailable");
+    await refused(startCheckout({ ...cbEnv, CHARGEBEE_API_KEY: "live_x" }, session, "shop", "month", NOW, fakeChargebee()), "unavailable");
+    await refused(startCheckout(cbEnv, session, "shop", "month", NOW, fakeChargebee({ hosted_page: { url: "https://evil.example/pay" } })), "unavailable");
+    await refused(startCheckout(cbEnv, session, "shop", "month", NOW, fakeChargebee({ api_error_code: "x" }, 400)), "unavailable");
     expect(calls).toHaveLength(2);
   });
 
-  it("sends a paying owner to Stripe's billing page instead of a second checkout", async () => {
-    await deliver(subEvent("customer.subscription.created", { price: "price_shop" }));
-    await refused(startCheckout(stripeEnv, session, "agency", NOW, fakeStripe({ url: "https://checkout.stripe.com/x" })), "conflict");
-    expect(await openBillingPortal(stripeEnv, a.id, fakeStripe({ url: "https://billing.stripe.com/p/session/1" }))).toBe("https://billing.stripe.com/p/session/1");
-    expect(Object.fromEntries(calls[0]!.body)).toEqual({ customer: `cus_${a.id}`, return_url: "https://app.example.test/billing" });
-    await refused(openBillingPortal(stripeEnv, a.id, fakeStripe({ url: "https://checkout.stripe.com/elsewhere" })), "unavailable");
+  it("sends a paying owner to Chargebee's billing page instead of a second checkout", async () => {
+    await deliver(subEvent("subscription_created", { price: "shop-USD-monthly" }));
+    calls = [];
+    await refused(startCheckout(cbEnv, session, "agency", "month", NOW, fakeChargebee()), "conflict");
+    const portal = "https://themejs-test.chargebeeportal.com/portal/access/tok";
+    expect(await openBillingPortal(cbEnv, a.id, fakeChargebee({ portal_session: { access_url: portal } }))).toBe(portal);
+    expect(Object.fromEntries(calls[0]!.body)).toEqual({ "customer[id]": a.id, redirect_url: "https://app.example.test/billing" });
+    await refused(openBillingPortal(cbEnv, a.id, fakeChargebee({ portal_session: { access_url: "https://themejs-test.chargebee.com.evil.example/" } })), "unavailable");
   });
 });
 
-describe("Stripe's webhook", () => {
-  it("checks the signature and its age", async () => {
-    const body = JSON.stringify(subEvent("customer.subscription.created", {}));
-    expect(await verifyStripeSignature(body, await signStripePayload(body, WHSEC, NOW), WHSEC, NOW)).toBe(true);
-    expect(await verifyStripeSignature(body, await signStripePayload(body, WHSEC, NOW), WHSEC, at(301))).toBe(false);
-    expect(await verifyStripeSignature(body + "x", await signStripePayload(body, WHSEC, NOW), WHSEC, NOW)).toBe(false);
-    expect(await verifyStripeSignature(body, "t=1,v1=00", WHSEC, NOW)).toBe(false);
-    expect(await verifyStripeSignature(body, null, WHSEC, NOW)).toBe(false);
-    expect((await deliver(subEvent("customer.subscription.created", {}), NOW, "whsec_other")).status).toBe(400);
+describe("Chargebee's webhook", () => {
+  it("needs the Basic Auth set in Chargebee", async () => {
+    expect(checkWebhookAuth(AUTH, "themejs", PASSWORD)).toBe(true);
+    expect(checkWebhookAuth(`Basic ${btoa("themejs:wrong")}`, "themejs", PASSWORD)).toBe(false);
+    expect(checkWebhookAuth("Basic !!!", "themejs", PASSWORD)).toBe(false);
+    expect(checkWebhookAuth(null, "themejs", PASSWORD)).toBe(false);
+    expect((await deliver(subEvent("subscription_created"), null)).status).toBe(401);
+    expect((await handleChargebeeWebhook(env, "{}", AUTH, NOW, fakeChargebee())).status).toBe(503);
     expect(await planOf()).toBe("trial");
-    expect((await handleStripeWebhook(env, body, "t=1,v1=00", NOW)).status).toBe(503);
+    expect(calls).toHaveLength(0);
   });
 
-  it("sets the plan from the price, and handles each event once", async () => {
-    const created = subEvent("customer.subscription.created", { price: "price_agency" });
-    expect(await deliver(created)).toEqual({ status: 200, body: "Applied" });
-    expect(await getBilling(env, a.id)).toMatchObject({ plan: "agency", siteLimit: 20, subscription: { provider: "stripe", plan: "agency", status: "active" } });
-    // The same event again changes nothing, even after the plan moved on.
-    await deliver(subEvent("customer.subscription.updated", { price: "price_shop" }, 10));
+  it("trusts only the copy of the event fetched from Chargebee, not the body", async () => {
+    const real = subEvent("subscription_created", { price: "shop-USD-monthly" });
+    const forged = { ...real, content: { subscription: { ...real.content.subscription, subscription_items: [{ item_price_id: "agency-USD-yearly", item_type: "plan" }] } } };
+    expect(await deliver(real, AUTH, JSON.stringify(forged))).toEqual({ status: 200, body: "Applied" });
+    expect(calls[0]).toMatchObject({ url: `https://themejs-test.chargebee.com/api/v2/events/${real.id}`, method: "GET" });
+    expect(await planOf()).toBe("shop");
+    // An event Chargebee does not know is refused, and Chargebee is asked to retry when it cannot be reached.
+    expect((await deliver({ id: "ev_made_up" })).status).toBe(503);
+    expect((await deliver({ id: "../../customers" } as { id: string })).status).toBe(400);
+  });
+
+  it("sets the plan and interval from the item price, and handles each event once", async () => {
+    const created = subEvent("subscription_created", { price: "agency-USD-yearly" });
+    await deliver(created);
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "agency", siteLimit: 20, subscription: { provider: "chargebee", plan: "agency", interval: "year", status: "active" } });
+    await deliver(subEvent("subscription_changed", { price: "shop-USD-monthly" }, 10));
     expect(await deliver(created)).toEqual({ status: 200, body: "Already handled" });
     expect(await planOf()).toBe("shop");
   });
 
-  it("ignores an older event that arrives late", async () => {
-    await deliver(subEvent("customer.subscription.updated", { price: "price_shop" }, 20));
-    await deliver(subEvent("customer.subscription.created", { price: "price_agency" }, 0));
+  it("ignores an older change that arrives late", async () => {
+    await deliver(subEvent("subscription_changed", { price: "shop-USD-monthly" }, 20));
+    await deliver(subEvent("subscription_created", { price: "agency-USD-monthly" }, 0));
     expect(await planOf()).toBe("shop");
   });
 
-  it("keeps the plan while a payment is retried, and ends it when the subscription ends", async () => {
-    await deliver(subEvent("customer.subscription.created", { price: "price_agency" }));
-    await deliver(subEvent("customer.subscription.updated", { status: "past_due" }, 5));
-    expect(await planOf()).toBe("agency");
-    await deliver(subEvent("customer.subscription.deleted", { status: "canceled" }, 10));
-    expect(await getBilling(env, a.id)).toMatchObject({ plan: "trial", subscription: { status: "canceled" } });
+  it("keeps the plan through a scheduled cancellation, and stops the themes when it ends", async () => {
+    const site = await createSite(env, a.id, `cb-${rand()}.example.com`, NOW);
+    await deliver(subEvent("subscription_created"));
+    await deliver(subEvent("subscription_cancellation_scheduled", { status: "non_renewing" }, 5));
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "agency", themesOff: false, subscription: { cancelAtPeriodEnd: true } });
+    await deliver(subEvent("subscription_cancelled", { status: "cancelled" }, 10));
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "trial", themesOff: true, subscription: { status: "cancelled" } });
+    // Choosing a plan again brings them back.
+    await deliver(subEvent("subscription_reactivated", { status: "active" }, 20));
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "agency", themesOff: false });
+    expect(site.id).toBeTruthy();
   });
 
-  it("ignores unknown prices and other accounts' IDs", async () => {
-    expect((await deliver(subEvent("customer.subscription.created", { price: "price_other" }))).body).toBe("Unknown account or price");
-    expect((await deliver(subEvent("customer.subscription.created", { account: "acc_nobody", customer: "cus_nobody" }))).body).toBe("Unknown account or price");
+  it("ignores unknown item prices and customers that are not accounts", async () => {
+    expect((await deliver(subEvent("subscription_created", { price: "other-USD" }))).body).toBe("Unknown account or item price");
+    expect((await deliver(subEvent("subscription_created", { customer: "acc_nobody" }))).body).toBe("Unknown account or item price");
     expect(await planOf()).toBe("trial");
-  });
-
-  it("finds the account by its Stripe customer when the metadata is missing", async () => {
-    await deliver(subEvent("customer.subscription.created", { price: "price_shop" }));
-    await deliver(subEvent("customer.subscription.updated", { price: "price_agency", account: "" }, 5));
-    expect(await planOf()).toBe("agency");
   });
 });
 
-describe("site limits", () => {
-  it("leave trial accounts as they are and stop new sites past a paid plan's limit", async () => {
-    await createSite(env, a.id, `one-${rand()}.example.com`, NOW);
-    await createSite(env, a.id, `two-${rand()}.example.com`, NOW);
-    await assertSiteAllowed(env, a.id);
-    await deliver(subEvent("customer.subscription.created", { price: "price_shop" }));
-    // Both sites keep working on Shop (1 site), but no third can be added.
-    expect((await getBilling(env, a.id)).sites).toBe(2);
-    await refused(createSite(env, a.id, `three-${rand()}.example.com`, NOW), "forbidden");
-    await deliver(subEvent("customer.subscription.updated", { price: "price_agency" }, 5));
-    await createSite(env, a.id, `three-${rand()}.example.com`, NOW);
+describe("plan limits", () => {
+  it("allow 3 sites on the trial and 1 on Shop, and keep sites past a smaller plan's limit", async () => {
+    for (const n of ["one", "two", "three"]) await createSite(env, a.id, `${n}-${rand()}.example.com`, NOW);
+    await refused(createSite(env, a.id, `four-${rand()}.example.com`, NOW), "forbidden");
+    await deliver(subEvent("subscription_created", { price: "shop-USD-monthly" }));
+    expect((await getBilling(env, a.id)).sites).toBe(3);
+    await expect(assertSiteAllowed(env, a.id)).rejects.toMatchObject({ message: expect.stringContaining("Agency") });
+    await deliver(subEvent("subscription_changed", { price: "agency-USD-monthly" }, 5));
+    await createSite(env, a.id, `four-${rand()}.example.com`, NOW);
+  });
+});
+
+describe("the trial", () => {
+  it("lasts 14 days from sign-up", async () => {
+    expect((await accountPlan(env, a.id)).trialEndsAt).toBe("2026-12-24T12:00:00.000Z");
+  });
+
+  it("stops the themes when it ends, only where billing is set up", async () => {
+    const after = new Date("2026-12-25T00:00:00.000Z");
+    expect(await endTrialsIfBilling(env, after)).toBe(0); // Billing off: nobody could pay, so trials go on.
+    expect(await endTrialsIfBilling(localEnv, new Date("2026-12-20T00:00:00.000Z"))).toBe(0);
+    expect(await endTrialsIfBilling(localEnv, after)).toBeGreaterThanOrEqual(1);
+    expect((await accountPlan(env, a.id)).themesOff).toBe(true);
+    expect(await endTrialsIfBilling(localEnv, after)).toBe(0); // Once.
   });
 });
 
 describe("local test billing", () => {
-  it("applies a plan at once and cancels it, with no Stripe calls", async () => {
-    expect(await startCheckout(localEnv, session, "shop", NOW, fakeStripe({}))).toBe("http://localhost:5173/billing?checkout=done");
-    expect(await getBilling(env, a.id)).toMatchObject({ plan: "shop", subscription: { provider: "local", status: "active" } });
-    await refused(startCheckout(localEnv, session, "shop", at(1), fakeStripe({})), "conflict");
-    await startCheckout(localEnv, session, "agency", at(2), fakeStripe({}));
-    expect(await planOf()).toBe("agency");
+  it("applies a plan at once and cancels it, with no Chargebee calls", async () => {
+    expect(await startCheckout(localEnv, session, "shop", "month", NOW, fakeChargebee())).toBe("http://localhost:5173/billing?checkout=done");
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "shop", subscription: { provider: "local", status: "active", interval: "month" } });
+    await refused(startCheckout(localEnv, session, "shop", "month", at(1), fakeChargebee()), "conflict");
+    await startCheckout(localEnv, session, "agency", "year", at(2), fakeChargebee());
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "agency", subscription: { interval: "year" } });
     await cancelLocalPlan(localEnv, a.id, at(3));
-    expect(await planOf()).toBe("trial");
-    await refused(cancelLocalPlan(stripeEnv, a.id, at(4)), "unavailable");
+    expect(await getBilling(env, a.id)).toMatchObject({ plan: "trial", themesOff: true });
+    await refused(cancelLocalPlan(cbEnv, a.id, at(4)), "unavailable");
     expect(calls).toHaveLength(0);
   });
 });

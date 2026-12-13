@@ -26,6 +26,7 @@ import {
   updateCampaign,
   viewTeamInvite,
   type Role,
+  PLANS,
 } from "../lib/server";
 import { teamInviteEmail, type Mailer, type TeamInviteMail } from "../lib/server/mailer";
 import { NOW, makeAccount } from "./helpers";
@@ -150,14 +151,14 @@ describe("team invitations", () => {
 
   it("caps the team, counting open invitations", async () => {
     await env.DB.prepare("UPDATE rate_limits SET count = 0 WHERE key = ?").bind(`team-invite:account:${a.id}`).run();
-    for (let i = 1; i < TEAM_LIMITS.members; i++) {
+    for (let i = 1; i < PLANS.agency.team; i++) {
       await env.DB.prepare(
         "INSERT INTO team_invites (id, account_id, email, team_role, invited_by, created_at, expires_at) VALUES (?, ?, ?, 'editor', ?, ?, ?)",
       )
         .bind(`hash${i}-${a.id}`, a.id, `filler${i}@example.com`, a.email, NOW.toISOString(), later(TEAM_INVITE_TTL_MS).toISOString())
         .run();
     }
-    await refused(inviteTeammate(env, mailer, by(), email(), "editor", APP, NOW), "invalid");
+    await refused(inviteTeammate(env, mailer, by(), email(), "editor", APP, NOW), "forbidden");
   });
 
   it("limits invitations per hour", async () => {

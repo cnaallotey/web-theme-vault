@@ -4,7 +4,7 @@ import { ThemeEditor } from "../../../../components/ThemeEditor";
 import { Card, Field, PageHead, inputClass } from "../../../../components/ui";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
-import { getPalette, getTheme, listSites, listUploads } from "../../../../lib/server";
+import { getPalette, getTheme, listSites, listUploads, suggestInfo } from "../../../../lib/server";
 import { saveThemeAction, themePreviewAction } from "../../actions";
 
 export default async function ThemePage({ params }: { params: Promise<{ themeId: string }> }) {
@@ -14,6 +14,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
   const sites = await listSites(env, session.accountId);
   const palette = await getPalette(env, session.accountId);
   const uploads = theme.own ? await listUploads(env, session.accountId) : [];
+  const suggest = theme.own ? await suggestInfo(env, session.accountId) : undefined;
 
   return (
     <>
@@ -34,6 +35,7 @@ export default async function ThemePage({ params }: { params: Promise<{ themeId:
               fileName={theme.name}
               pick={{ themeId: theme.id, sites: sites.map((s) => ({ id: s.id, domain: s.domain })) }}
               uploads={uploads}
+              suggest={suggest}
             />
           </ActionForm>
         </Card>

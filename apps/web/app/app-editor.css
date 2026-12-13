@@ -269,3 +269,42 @@ label.a-colour-label {
 .a-editor textarea {
   font-family: inherit;
 }
+
+/* Suggest from my site (Dec 12). */
+.a-suggest {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  border-radius: 14px;
+  background: var(--s-paper);
+}
+.a-suggest-title {
+  margin: 0;
+  font: 860 1rem/1.2 var(--s-display);
+}
+.a-suggest-title:focus-visible {
+  outline: 3px solid var(--s-mat);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.a-suggest-result {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--s-ink);
+  border-radius: 12px;
+  background: #fff;
+}
+.a-suggest-result p {
+  margin: 0;
+}
+.a-suggest-label {
+  font-weight: 700;
+}
+.a-suggest-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style: disc;
+  display: grid;
+  gap: 0.2rem;
+}

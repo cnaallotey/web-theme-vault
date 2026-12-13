@@ -1,18 +1,14 @@
 "use client";
 
-import { PICK_MESSAGE } from "@theme/shared";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { startPickAction } from "../app/(app)/actions";
-import { readPickReply } from "./pick-messages";
+import { openSiteTab } from "./site-tab";
 import { inputClass } from "./ui";
 
 /**
  * Click-to-pick: opens the owner's site in a new tab in preview mode with the
- * picker on, and fills a field with the ID or class they click there.
- *
- * The tab says it is ready; this page answers with the preview token, and
- * accepts a pick only from that tab, from the site's own origins, carrying the
- * same token, and only in the form a theme accepts.
+ * picker on, and fills a field with the ID or class they click there. The tab
+ * and this page talk as site-tab.ts describes.
  */
 
 export type PickTarget = { campaignId: string; domain: string } | { themeId: string; sites: { id: string; domain: string }[] };
@@ -31,93 +27,85 @@ export function PickProvider({ target, children }: { target?: PickTarget; childr
   return <PickContext.Provider value={{ target, siteId, setSiteId }}>{children}</PickContext.Provider>;
 }
 
+/** The site picks and scans open on, shared by every pick button and the suggestion panel (Dec 12). */
+export interface PickSite {
+  /** What the server is told: the campaign, or the theme and the chosen site. */
+  place: { campaignId: string } | { themeId: string; siteId: string };
+  domain: string | undefined;
+  /** The account's sites, when there is a choice to make; null for a campaign. */
+  sites: { id: string; domain: string }[] | null;
+  siteId: string;
+  setSiteId: (id: string) => void;
+}
+
+export function usePickSite(): PickSite | null {
+  const ctx = useContext(PickContext);
+  if (!ctx) return null;
+  const { target, siteId, setSiteId } = ctx;
+  if ("campaignId" in target) return { place: { campaignId: target.campaignId }, domain: target.domain, sites: null, siteId, setSiteId };
+  return { place: { themeId: target.themeId, siteId }, domain: target.sites.find((s) => s.id === siteId)?.domain, sites: target.sites, siteId, setSiteId };
+}
+
+/** Chooses the site, when the account has more than one. */
+export function SiteSelect({ site, disabled, label }: { site: PickSite; disabled?: boolean; label: string }) {
+  if (!site.sites || site.sites.length < 2) return null;
+  return (
+    <select aria-label={label} className={`${inputClass} w-auto`} value={site.siteId} disabled={disabled} onChange={(e) => site.setSiteId(e.target.value)}>
+      {site.sites.map((s) => (
+        <option key={s.id} value={s.id}>
+          {s.domain}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 type Status = { kind: "idle" | "waiting" | "connected" | "done" | "error"; text?: string };
 
-const buttonClass =
+export const tabButtonClass =
   "rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40";
 
 /** A button that fills `onPick` with an element picked on the site. Shows nothing outside a PickProvider. */
 export function PickButton({ onPick }: { onPick: (selector: string) => void }) {
-  const ctx = useContext(PickContext);
+  const site = usePickSite();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const stopRef = useRef<() => void>(() => {});
   useEffect(() => () => stopRef.current(), []);
-  if (!ctx) return null;
-
-  const { target, siteId, setSiteId } = ctx;
-  const sites = "sites" in target ? target.sites : null;
-  if (sites && !sites.length) return <p className="a-hint">Add a site to pick elements on it.</p>;
-  const domain = "sites" in target ? target.sites.find((s) => s.id === siteId)?.domain : target.domain;
+  if (!site) return null;
+  if (site.sites && !site.sites.length) return <p className="a-hint">Add a site to pick elements on it.</p>;
+  const { domain, place } = site;
   const busy = status.kind === "waiting" || status.kind === "connected";
 
-  const start = async () => {
+  const start = () => {
     stopRef.current();
-    // Opened now, while the click still counts, so pop-up blockers allow it. Not noopener: the tab answers through window.opener.
-    const win = window.open("", "themejs-pick");
-    if (!win) return setStatus({ kind: "error", text: "Your browser blocked the new tab. Allow pop-ups for this dashboard, then try again." });
-    try {
-      win.document.title = "Opening your site…";
-      win.document.body.textContent = "Opening your site…";
-    } catch {
-      // The tab already shows another site: it is about to be replaced.
-    }
-    setStatus({ kind: "waiting", text: "Opening your site in a new tab…" });
-    const r = await startPickAction("campaignId" in target ? { campaignId: target.campaignId } : { themeId: target.themeId, siteId });
-    if (!r.ok || !r.data) {
-      win.close();
-      return setStatus({ kind: "error", text: r.message ?? "Your site could not be opened for picking." });
-    }
-    const { url, token, origins } = r.data;
-    win.location.href = url;
-
-    const onMessage = (e: MessageEvent) => {
-      const reply = readPickReply(e, win, origins, token);
-      if (reply?.kind === "ready") {
-        // Every page the owner opens in that tab says it is ready; each gets the token.
-        win.postMessage({ type: PICK_MESSAGE.hello, token }, reply.origin);
-        setStatus({ kind: "connected", text: `Click the element on ${domain ?? "your site"}, then choose Use this.` });
-      } else if (reply?.kind === "picked") {
-        stop();
-        onPick(reply.selector);
-        setStatus({ kind: "done", text: `Picked ${reply.selector}. Save to keep it.` });
-      }
-    };
-    const closed = window.setInterval(() => {
-      if (!win.closed) return;
-      stop();
-      setStatus((s) => (s.kind === "done" ? s : { kind: "idle", text: "The tab was closed before anything was picked." }));
-    }, 1000);
-    const slow = window.setTimeout(() => {
-      setStatus((s) =>
-        s.kind === "waiting" ? { kind: "waiting", text: "Still waiting. Check that the script tag is on that page and the page has finished loading." } : s,
-      );
-    }, 15_000);
-    function stop() {
-      window.removeEventListener("message", onMessage);
-      window.clearInterval(closed);
-      window.clearTimeout(slow);
-      stopRef.current = () => {};
-    }
-    window.addEventListener("message", onMessage);
-    stopRef.current = stop;
+    stopRef.current = openSiteTab(
+      () => startPickAction(place),
+      {
+        onWaiting: (text) => setStatus({ kind: "waiting", text }),
+        onConnected: () => setStatus({ kind: "connected", text: `Click the element on ${domain ?? "your site"}, then choose Use this.` }),
+        onSlow: () =>
+          setStatus((s) => (s.kind === "waiting" ? { kind: "waiting", text: "Still waiting. Check that the script tag is on that page and the page has finished loading." } : s)),
+        onReply: (reply) => {
+          if (reply.kind !== "picked") return false;
+          onPick(reply.selector);
+          setStatus({ kind: "done", text: `Picked ${reply.selector}. Save to keep it.` });
+          return true;
+        },
+        onError: (text) => setStatus({ kind: "error", text }),
+        onClosed: () => setStatus((s) => (s.kind === "done" ? s : { kind: "idle", text: "The tab was closed before anything was picked." })),
+      },
+      "Your site could not be opened for picking.",
+    );
   };
 
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        {sites && sites.length > 1 && (
-          <select aria-label="Site to pick on" className={`${inputClass} w-auto`} value={siteId} disabled={busy} onChange={(e) => setSiteId(e.target.value)}>
-            {sites.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.domain}
-              </option>
-            ))}
-          </select>
-        )}
+        <SiteSelect site={site} disabled={busy} label="Site to pick on" />
         {busy ? (
           <button
             type="button"
-            className={buttonClass}
+            className={tabButtonClass}
             onClick={() => {
               stopRef.current();
               setStatus({ kind: "idle" });
@@ -126,7 +114,7 @@ export function PickButton({ onPick }: { onPick: (selector: string) => void }) {
             Stop waiting
           </button>
         ) : (
-          <button type="button" className={buttonClass} onClick={() => void start()}>
+          <button type="button" className={tabButtonClass} onClick={start}>
             Pick on {domain ?? "your site"}
           </button>
         )}

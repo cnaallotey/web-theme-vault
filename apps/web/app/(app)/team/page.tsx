@@ -14,7 +14,7 @@ import {
   ROLE_HELP,
   ROLE_LABELS,
   ROLES,
-  TEAM_LIMITS,
+  accountPlan,
   type Role,
 } from "../../../lib/server";
 import { cancelTeamInviteAction, inviteTeammateAction, removeTeammateAction, saveAlertPrefsAction, setTeammateRoleAction } from "../actions";
@@ -36,10 +36,11 @@ function RoleSelect({ value }: { value?: Role }) {
 /** The people who work in this account, and what each may do (Dec 11). */
 export default async function TeamPage() {
   const session = await requireAccount();
-  const [team, invites, alerts] = await Promise.all([
+  const [team, invites, alerts, plan] = await Promise.all([
     listTeam(env, session.accountId),
     listTeamInvites(env, session.accountId),
     getAlertPrefs(env, session.userId),
+    accountPlan(env, session.accountId),
   ]);
   const manage = can(session.role, "team");
 
@@ -53,7 +54,7 @@ export default async function TeamPage() {
       </PageHead>
       <Tip tip={TIPS.team} />
 
-      <Card title="People" aside={<p className="a-files-usage">{team.length + invites.length} of {TEAM_LIMITS.members}, counting invitations</p>}>
+      <Card title="People" aside={<p className="a-files-usage">{team.length + invites.length} of {plan.info.team}, counting invitations</p>}>
         <ul className="a-client-sites a-team">
           {team.map((m) => (
             <li key={m.id}>

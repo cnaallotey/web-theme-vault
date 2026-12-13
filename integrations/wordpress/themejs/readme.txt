@@ -56,7 +56,7 @@ This plugin loads theme.js from the themejs delivery host (https://themejs-cdn.c
 
 The service is provided by themejs. Privacy details: https://themejs.clientra.tech/help/privacy
 
-Terms of service and privacy policy: https://themejs.clientra.tech/terms and https://themejs.clientra.tech/privacy (placeholder URLs, to be confirmed before publishing).
+Terms of service and privacy policy: https://themejs.clientra.tech/terms and https://themejs.clientra.tech/privacy
 
 == Changelog ==
 

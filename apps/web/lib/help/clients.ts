@@ -69,13 +69,14 @@ export const CLIENTS: Article[] = [
     body: () => [
       { p: "Open a campaign on your client pages to see its **Results**: totals, then a row per day (days run midnight to midnight UTC)." },
       { table: { head: ["Number", "What it counts"], rows: [
-        ["Banner views", "Page views where the banner was shown. Counted from 12 December 2026."],
+        ["Banner views", "Page views where the banner was shown, estimated from 1 in 10 of them. Counted from 12 December 2026."],
         ["Banner clicks", "Clicks on the banner's link."],
-        ["Popup views", "Times the popup opened."],
+        ["Popup views", "Times the popup opened, estimated the same way."],
         ["Popup button clicks", "Clicks on the popup's button, with the share of popup views that led to one."],
         ["Codes copied", "Times someone pressed copy on a promo code."],
       ] } },
       { p: "Each is counted at most once per page view, previews never count, and nothing about who your visitors are is stored. Copied codes are not the same as orders: your shop's own reports show which codes were used." },
+      { p: "**Download as CSV** under the results saves them as a file, one row per day, to open in a spreadsheet." },
     ],
   },
 ];

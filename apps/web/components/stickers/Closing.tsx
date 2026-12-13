@@ -47,12 +47,14 @@ export function Footer() {
         </p>
       </div>
       <div className="s-foot-row">
-        <span>&copy; {new Date().getFullYear()} themejs. Seasonal themes for any website.</span>
+        <span>&copy; {new Date().getFullYear()} themejs, part of Clientra. Seasonal themes for any website.</span>
         <nav aria-label="Footer" className="s-foot-nav">
           <a href="#sheet">Ornaments</a>
           <a href="#how">How it works</a>
           <a href="#faq">Questions</a>
           <Link href="/help">Help</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
           <Link href="/signin">Sign in</Link>
           <a href="#main">Back to top</a>
         </nav>

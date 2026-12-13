@@ -1,4 +1,4 @@
-import { PICK_PARAM, type PopupFrequency } from "@theme/shared";
+import { PICK_PARAM, SCAN_VALUE, type PopupFrequency } from "@theme/shared";
 
 /**
  * Remembers that a visitor closed a campaign's banner. localStorage, not a
@@ -114,12 +114,15 @@ export function setPopupSeen(w: Window, campaignId: string, frequency: PopupFreq
  * Click-to-pick, only ever together with a preview token. `?theme_pick=1`
  * turns it on for this tab, like preview mode, so the owner can move to
  * another page and pick there; the picker's own button turns it off.
+ * `?theme_pick=scan` does the same for a scan (Dec 12). Returns "1", "scan" or null.
  */
-export function readPickFlag(w: Window): boolean {
+export function readPickFlag(w: Window): string | null {
   try {
-    if (new URL(w.location.href).searchParams.get(PICK_PARAM) === "1") w.sessionStorage.setItem(PICK_KEY, "1");
-    return w.sessionStorage.getItem(PICK_KEY) === "1";
+    const v = new URL(w.location.href).searchParams.get(PICK_PARAM);
+    if (v === "1" || v === SCAN_VALUE) w.sessionStorage.setItem(PICK_KEY, v);
+    const stored = w.sessionStorage.getItem(PICK_KEY);
+    return stored === "1" || stored === SCAN_VALUE ? stored : null;
   } catch {
-    return false;
+    return null;
   }
 }

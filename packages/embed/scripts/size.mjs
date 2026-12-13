@@ -12,6 +12,8 @@ export const ORNAMENTS_LIMIT_BYTES = 10 * 1024;
 export const EFFECTS_LIMIT_BYTES = 6 * 1024;
 export const POPUP_LIMIT_BYTES = 6 * 1024;
 export const PICKER_LIMIT_BYTES = 6 * 1024;
+// The scan bar for theme suggestions (Dec 12), loaded only on scan preview links.
+export const SCAN_LIMIT_BYTES = 6 * 1024;
 
 export function measure(file) {
   const raw = readFileSync(file);

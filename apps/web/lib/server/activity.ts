@@ -20,6 +20,8 @@ export type ActivityAction =
   | "group.created"
   | "theme.copied"
   | "theme.saved"
+  | "theme.suggested"
+  | "suggestions.agreed"
   | "palette.saved"
   | "file.uploaded"
   | "file.deleted"

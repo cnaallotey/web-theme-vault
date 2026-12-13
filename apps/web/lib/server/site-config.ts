@@ -9,6 +9,7 @@ import type { Bindings } from "./types";
  *
  * Published config holds no account or user data: only the site ID, its
  * exclude paths and the live or upcoming published campaigns (yearly ones always).
+ * While the account has no plan in force (Dec 13) it holds no campaigns.
  *
  * A campaign that follows a moving holiday (Dec 12) goes in as a one-off with
  * the dates of its current or next run: the embed script never needs the
@@ -32,10 +33,16 @@ function delivered(c: CampaignRow, now: Date): { startsAt: string; endsAt: strin
 }
 
 export async function buildSiteConfig(db: D1Database, siteId: string, now: Date): Promise<SiteConfig> {
-  const site = await db.prepare("SELECT exclude_paths FROM sites WHERE id = ?").bind(siteId).first<{ exclude_paths: string }>();
+  const site = await db
+    .prepare("SELECT s.exclude_paths, a.themes_off_at FROM sites s JOIN accounts a ON a.id = s.account_id WHERE s.id = ?")
+    .bind(siteId)
+    .first<{ exclude_paths: string; themes_off_at: string | null }>();
   if (!site) throw new AppError("not_found", "Site not found");
 
-  const { results } = await db
+  // No plan in force (Dec 13): the site keeps working, but no theme shows on it.
+  const { results } = site.themes_off_at
+    ? { results: [] as CampaignRow[] }
+    : await db
     .prepare(
       `SELECT id, settings, starts_at, ends_at, repeat, holiday FROM campaigns
        WHERE site_id = ? AND status = 'published' AND (ends_at > ? OR repeat IS NOT NULL)

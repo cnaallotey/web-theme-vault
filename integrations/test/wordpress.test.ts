@@ -295,7 +295,9 @@ describe("WordPress plugin: files", () => {
     expect(external).toContain("https://themejs-cdn.clientra.tech");
     expect(external).toContain("https://themejs.clientra.tech/help/privacy");
     expect(external).toMatch(/cookies/i);
-    expect(external).toMatch(/placeholder/i);
+    // The privacy policy and terms pages exist since Dec 13.
+    expect(external).toContain("https://themejs.clientra.tech/privacy");
+    expect(external).toContain("https://themejs.clientra.tech/terms");
     expect(readme).toContain(`= ${headerField(main, "Version")} =`);
   });
 

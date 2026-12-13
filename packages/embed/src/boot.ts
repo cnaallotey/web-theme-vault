@@ -1,4 +1,4 @@
-import { activeCampaign, hasPendingCampaign, isPreviewToken, isValidSiteId, type SiteConfig } from "@theme/shared";
+import { activeCampaign, hasPendingCampaign, isPreviewToken, isValidSiteId, SCAN_VALUE, type SiteConfig } from "@theme/shared";
 import { fetchConfig, type LoadedConfig } from "./fetch-config";
 import { isExcludedPath } from "./paths";
 import { eventSender, sendPing } from "./ping";
@@ -69,7 +69,11 @@ export async function start(script: Element | null, opts: StartOptions = {}): Pr
     const url = previewToken ? `${base}/v1/preview/${previewToken}` : liveUrl;
     // Click-to-pick: only on a working preview link, so a made-up link shows nothing.
     const token = previewToken;
-    const stopPicker = token && readPickFlag(w) ? withPart(loadPicker(w, base), (p) => p.start({ win: w, token })) : undefined;
+    const mode = token && readPickFlag(w);
+    const scan = mode === SCAN_VALUE;
+    const stopPicker = mode ? withPart(loadPicker(w, base, scan), (p) => p.start({ win: w, token })) : undefined;
+    // A scan reads the site as it is, so the theme is not drawn (Dec 12).
+    if (scan) return { stop: () => stopPicker?.() };
     loaded ??= await fetchConfig(url, siteId, fetchImpl, timeout);
     if (!loaded) return null;
 

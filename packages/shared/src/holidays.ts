@@ -32,6 +32,13 @@ export const HOLIDAY_KEYS = [
 ] as const;
 export type HolidayKey = (typeof HOLIDAY_KEYS)[number];
 
+/**
+ * The holidays a new site starts with (Dec 13): the ones most sites mark. Mothering
+ * Sunday, both Eids and the Ghana holidays start off; the owner turns them on.
+ * Sites made before Dec 13 keep every holiday until changed.
+ */
+export const DEFAULT_SITE_HOLIDAYS: readonly HolidayKey[] = ["new-year", "valentines", "easter", "mothers-day", "fathers-day", "halloween", "black-friday", "christmas"];
+
 export interface Holiday {
   key: HolidayKey;
   name: string;

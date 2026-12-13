@@ -1,4 +1,5 @@
 import { createSession, normalizeEmail, withinRateLimit, type NewSession } from "./auth";
+import { accountPlan, limitMessage, plural } from "./plans";
 import { logActivity } from "./activity";
 import { sha256Hex } from "./crypto";
 import { AppError, notFound } from "./errors";
@@ -15,7 +16,8 @@ import type { Bindings, Session } from "./types";
  */
 
 /** Placeholders: see the open question in spec.md. */
-export const TEAM_LIMITS = { members: 25, invitesPerHour: 20 } as const;
+/** How many people each plan allows is in PLANS (plans.ts, Dec 13). */
+export const TEAM_LIMITS = { invitesPerHour: 20 } as const;
 export const TEAM_INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN = /^[A-Za-z0-9]{43}$/;
 
@@ -79,6 +81,7 @@ export async function inviteTeammate(
     throw new AppError("rate_limited", "Too many invitations in the last hour. Try again later.");
   }
 
+  const { plan, info } = await accountPlan(env, by.accountId);
   const at = now.toISOString();
   const token = randomId(43);
   const id = await sha256Hex(token);
@@ -91,9 +94,9 @@ export async function inviteTeammate(
       `INSERT INTO team_invites (id, account_id, email, team_role, invited_by, created_at, expires_at)
        SELECT ?3, ?1, ?4, ?5, ?6, ?2, ?7
        WHERE (SELECT COUNT(*) FROM users WHERE account_id = ?1) + (SELECT COUNT(*) FROM team_invites WHERE ${PENDING}) < ?8`,
-    ).bind(by.accountId, at, id, email, role, by.email, expiresAt, TEAM_LIMITS.members),
+    ).bind(by.accountId, at, id, email, role, by.email, expiresAt, info.team),
   ]);
-  if (!added!.meta.changes) throw new AppError("invalid", `A team can have up to ${TEAM_LIMITS.members} people, counting open invitations.`);
+  if (!added!.meta.changes) throw new AppError("forbidden", `${limitMessage(plan, `${plural(info.team, "person", "people")} on the team`)} Open invitations count too.`);
 
   await mailer.sendTeamInvite(email, `${appOrigin}/join/${token}`, { agency: by.accountName, role: ROLE_LABELS[role].toLowerCase(), invitedBy: by.email });
   return { id, email, role, invitedBy: by.email, createdAt: at, expiresAt };

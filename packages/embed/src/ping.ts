@@ -1,4 +1,4 @@
-import { eventBody, pingBody, type ReportEventCode } from "@theme/shared";
+import { eventBody, pingBody, VIEW_CODES, VIEW_SAMPLE, type ReportEventCode } from "@theme/shared";
 
 /**
  * Fire and forget: no cookies, no referrer, nothing about the visitor, and a
@@ -20,13 +20,15 @@ export function sendPing(base: string, siteId: string, fetchImpl: typeof fetch):
 
 /**
  * Click reports: sends each kind of event at most once per page view, with only
- * the site ID, the campaign ID and the kind (see REPORT_EVENTS).
+ * the site ID, the campaign ID and the kind (see REPORT_EVENTS). Views go for
+ * 1 in VIEW_SAMPLE page views only (Dec 13); `random` is for tests.
  */
-export function eventSender(base: string, siteId: string, campaignId: string, fetchImpl: typeof fetch): (e: ReportEventCode) => void {
+export function eventSender(base: string, siteId: string, campaignId: string, fetchImpl: typeof fetch, random = Math.random): (e: ReportEventCode) => void {
   const sent = new Set<string>();
   return (e) => {
     if (sent.has(e)) return;
     sent.add(e);
+    if (VIEW_CODES.includes(e) && random() * VIEW_SAMPLE >= 1) return;
     post(`${base}/v1/event`, eventBody(siteId, campaignId, e), fetchImpl);
   };
 }

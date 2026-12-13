@@ -13,6 +13,8 @@ import type { ThemeSectionId } from "@theme/shared";
 import { EffectSection } from "./EffectEditor";
 import { ElementsEditor } from "./ElementsEditor";
 import { PickProvider, type PickTarget } from "./Pick";
+import { SuggestPanel } from "./SuggestPanel";
+import type { SuggestInfo } from "../lib/server/suggest";
 import { OrnamentsEditor } from "./OrnamentsEditor";
 import { LogoSection } from "./LogoEditor";
 import { FontFaces, PopupSection } from "./PopupEditor";
@@ -42,7 +44,8 @@ const isTyping = (t: EventTarget) => t instanceof HTMLTextAreaElement || (t inst
  * delivery origin, so ornament pictures can be shown while editing. `palette`
  * turns on the account's brand colours; `fileName` names downloaded theme files;
  * `pick` turns on click-to-pick for ornaments and site elements; `uploads` are
- * the account's own pictures and fonts.
+ * the account's own pictures and fonts. `suggest` turns on suggestions from a
+ * scan of the site (Dec 12), when they are switched on.
  */
 export function ThemeEditor({
   initial,
@@ -52,6 +55,7 @@ export function ThemeEditor({
   fileName = "theme",
   pick,
   uploads = [],
+  suggest,
 }: {
   initial: ThemeDocument;
   name?: string;
@@ -61,6 +65,7 @@ export function ThemeEditor({
   /** Where click-to-pick can open: the campaign's site, or the account's sites. */
   pick?: PickTarget;
   uploads?: Upload[];
+  suggest?: SuggestInfo;
 }) {
   const [history, setHistory] = useState(() => startHistory(initial));
   const [palette, setPalette] = useState(savedPalette ?? []);
@@ -160,6 +165,7 @@ export function ThemeEditor({
         onImport={replace}
       />
       {savedPalette && <BrandPalette palette={palette} onChange={setPalette} suggestion={accent} />}
+      {suggest && <SuggestPanel info={suggest} doc={doc} onApply={replace} />}
       <Announcer message={said} />
       <SectionNav on={on} />
       {dirty && <p className="a-hint a-unsaved">You have changes that are not saved yet.</p>}

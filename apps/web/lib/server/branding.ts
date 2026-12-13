@@ -1,4 +1,5 @@
 import { isUploadImageKey } from "@theme/shared";
+import { accountPlan, assertPaidFeature, PLANS, type Plan } from "./plans";
 import { normalizeEmail } from "./auth";
 import { AppError, notFound } from "./errors";
 import { type MailBrand } from "./brand-mail";
@@ -39,6 +40,7 @@ export interface Brand {
 
 interface Row {
   name: string;
+  plan: Plan;
   brand_name: string | null;
   brand_logo: string | null;
   brand_colour: string | null;
@@ -46,7 +48,7 @@ interface Row {
   brand_hide_platform: number;
 }
 const COLUMNS =
-  "a.name, a.brand_name, a.brand_logo, a.brand_colour, a.brand_contact, a.brand_hide_platform";
+  "a.name, a.plan, a.brand_name, a.brand_logo, a.brand_colour, a.brand_contact, a.brand_hide_platform";
 
 /** "hello@agency.com" -> a mailto link; "https://agency.com/contact" -> that address. Anything else is not a contact. */
 export function contactLink(value: string | null): Brand["contact"] {
@@ -68,7 +70,11 @@ export function contactLink(value: string | null): Brand["contact"] {
   return email ? { href: `mailto:${email}`, label: email } : null;
 }
 
-const toBrand = (r: Row): Brand => ({
+/** White label is for paid plans (Dec 13): on the trial, clients see the account's name and the themejs look. */
+const toBrand = (r: Row): Brand =>
+  PLANS[r.plan].whiteLabel ? branded(r) : { name: r.name, logo: null, colour: null, contact: null, hidePlatform: false };
+
+const branded = (r: Row): Brand => ({
   name: r.brand_name ?? r.name,
   logo: isUploadImageKey(r.brand_logo) ? r.brand_logo : null,
   colour: r.brand_colour && COLOUR.test(r.brand_colour) ? r.brand_colour : null,
@@ -114,6 +120,7 @@ export async function saveBrandSettings(
   accountId: string,
   input: Record<string, unknown>,
 ): Promise<Brand> {
+  assertPaidFeature(await accountPlan(env, accountId), "whiteLabel", "White label");
   const errors: string[] = [];
   const name = oneLine(input.name);
   if (name.length > BRAND_LIMITS.name)
@@ -150,7 +157,7 @@ export async function saveBrandSettings(
 
   const r = await env.DB.prepare(
     `UPDATE accounts SET brand_name = ?2, brand_logo = ?3, brand_colour = ?4, brand_contact = ?5, brand_hide_platform = ?6 WHERE id = ?1
-     RETURNING name, brand_name, brand_logo, brand_colour, brand_contact, brand_hide_platform`,
+     RETURNING name, plan, brand_name, brand_logo, brand_colour, brand_contact, brand_hide_platform`,
   )
     .bind(
       accountId,

@@ -8,7 +8,7 @@ import { installSnippet } from "../lib/install-snippet";
 
 const CTX = { delivery: "https://cdn.example.test", app: "https://app.example.test" };
 // Signed-in or public pages that help may link to, besides /help itself.
-const APP_PATHS = ["/sites", "/planner", "/reports", "/clients", "/team", "/themes", "/activity", "/billing", "/client/signin"];
+const APP_PATHS = ["/sites", "/planner", "/reports", "/clients", "/team", "/themes", "/activity", "/billing", "/client/signin", "/privacy", "/terms"];
 
 const texts = (b: Block): string[] => {
   if ("p" in b) return [b.p];

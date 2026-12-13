@@ -44,9 +44,9 @@ describe("POST /v1/event", () => {
     await send(ev(site, campaign, "b"), "https://www.shop.example.com", new Date("2026-12-11T00:00:01Z"));
     expect(await counts(campaign)).toEqual([
       { day: "2026-12-10", event: "banner_click", count: 2 },
-      { day: "2026-12-10", event: "banner_view", count: 3 },
+      { day: "2026-12-10", event: "banner_view", count: 30 }, // Each reported view counts as 10 (Dec 13).
       { day: "2026-12-10", event: "popup_click", count: 1 },
-      { day: "2026-12-10", event: "popup_view", count: 1 },
+      { day: "2026-12-10", event: "popup_view", count: 10 },
       { day: "2026-12-10", event: "promo_copy", count: 1 },
       { day: "2026-12-11", event: "banner_click", count: 1 },
     ]);
@@ -91,6 +91,6 @@ describe("POST /v1/event", () => {
     expect(limited).toBeGreaterThan(0);
     // Views have their own limit (Dec 12): clicks used up, a banner view still counts.
     expect((await send(ev(site, campaign, "s"))).status).toBe(204);
-    expect((await counts(campaign)).find((r) => r.event === "banner_view")?.count).toBe(1);
+    expect((await counts(campaign)).find((r) => r.event === "banner_view")?.count).toBe(10);
   }, 30_000);
 });

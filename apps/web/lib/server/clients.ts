@@ -1,4 +1,5 @@
 import { isText } from "@theme/shared";
+import { accountPlan, limitMessage, plural } from "./plans";
 import { normalizeEmail, withinRateLimit } from "./auth";
 import { brandOf, mailBrand } from "./branding";
 import { sha256Hex } from "./crypto";
@@ -28,10 +29,9 @@ export interface ClientMember {
   createdAt: string;
 }
 
+/** How many clients and people a client each plan allows: see PLANS in plans.ts (Dec 13). */
 export const CLIENT_LIMITS = {
   name: 60,
-  perAccount: 200,
-  membersPerClient: 20,
   /** Invitation emails an account can send in an hour. */
   invitesPerHour: 30,
 } as const;
@@ -73,6 +73,7 @@ export async function getClient(env: Bindings, accountId: string, clientId: stri
 
 export async function createClient(env: Bindings, accountId: string, nameInput: unknown, now = new Date()): Promise<Client> {
   const name = cleanName(nameInput);
+  const { plan, info } = await accountPlan(env, accountId);
   const id = newId("cli");
   const added = await env.DB.prepare(
     `INSERT INTO clients (id, account_id, name, created_at)
@@ -80,11 +81,11 @@ export async function createClient(env: Bindings, accountId: string, nameInput: 
      WHERE (SELECT COUNT(*) FROM clients WHERE account_id = ?2) < ?5
        AND NOT EXISTS (SELECT 1 FROM clients WHERE account_id = ?2 AND name = ?3 COLLATE NOCASE)`,
   )
-    .bind(id, accountId, name, now.toISOString(), CLIENT_LIMITS.perAccount)
+    .bind(id, accountId, name, now.toISOString(), info.clients)
     .run();
   if (!added.meta.changes) {
     const taken = await env.DB.prepare("SELECT 1 FROM clients WHERE account_id = ? AND name = ? COLLATE NOCASE").bind(accountId, name).first();
-    throw taken ? new AppError("conflict", `You already have a client called ${name}.`) : new AppError("invalid", `An account can have up to ${CLIENT_LIMITS.perAccount} clients.`);
+    throw taken ? new AppError("conflict", `You already have a client called ${name}.`) : new AppError("forbidden", limitMessage(plan, plural(info.clients, "client")));
   }
   return getClient(env, accountId, id);
 }
@@ -153,18 +154,19 @@ export async function inviteMember(
     throw new AppError("rate_limited", "Too many invitations in the last hour. Try again later.");
   }
 
+  const { info } = await accountPlan(env, accountId);
   const at = now.toISOString();
   await env.DB.prepare(
     `INSERT INTO client_members (id, client_id, email, created_at)
      SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM client_members WHERE client_id = ?2) < ?5
      ON CONFLICT (client_id, email) DO NOTHING`,
   )
-    .bind(newId("mem"), clientId, email, at, CLIENT_LIMITS.membersPerClient)
+    .bind(newId("mem"), clientId, email, at, info.peoplePerClient)
     .run();
   const member = await env.DB.prepare("SELECT id, email, created_at FROM client_members WHERE client_id = ? AND email = ?")
     .bind(clientId, email)
     .first<{ id: string; email: string; created_at: string }>();
-  if (!member) throw new AppError("invalid", `A client can have up to ${CLIENT_LIMITS.membersPerClient} people.`);
+  if (!member) throw new AppError("invalid", `A client can have up to ${info.peoplePerClient} people.`);
 
   // The client sees the agency as it chose to appear (white label, Dec 12).
   const brand = await brandOf(env, accountId);

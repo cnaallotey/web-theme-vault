@@ -118,9 +118,13 @@ describe("the planner", () => {
     expect(new Date(xmas.day).toISOString()).toBe("2026-12-25T00:00:00.000Z");
     expect(Object.fromEntries(xmas.sites.map((s) => [s.siteId, s.coverage?.state ?? null]))).toEqual({ [s1]: "live", [s2]: "draft", [s3]: null });
     expect(xmas.missing).toBe(1);
-    // Soonest first; Farmers' Day (4 Dec) has passed, so next year's is listed.
+    // Soonest first; Halloween has passed, so next year's is listed.
     expect(plan.map((e) => e.day)).toEqual([...plan.map((e) => e.day)].sort((x, y) => x - y));
-    expect(new Date(plan.find((e) => e.key === "ghana-farmers-day")!.day).toISOString()).toBe("2027-12-03T00:00:00.000Z");
+    expect(new Date(plan.find((e) => e.key === "halloween")!.day).toISOString()).toBe("2027-10-31T00:00:00.000Z");
+    // New sites start with the holidays most sites mark (Dec 13): no Ghana holidays, Eids or Mothering Sunday until turned on.
+    expect(plan.find((e) => e.key === "ghana-farmers-day")).toBeUndefined();
+    expect(plan.find((e) => e.key === "mothering-sunday")).toBeUndefined();
+    expect(plan.find((e) => e.key === "mothers-day")).toBeDefined();
   });
 
   it("shows only the holidays a site plans for, and only the account's own sites", async () => {

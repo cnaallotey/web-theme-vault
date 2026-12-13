@@ -4,19 +4,22 @@ import { env } from "cloudflare:workers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "../../lib/next/action-result";
-import { cancelLocalPlan, openBillingPortal, PLANS, startCheckout, type PaidPlan } from "../../lib/server";
+import { cancelLocalPlan, isPaidPlan, openBillingPortal, PLANS, startCheckout } from "../../lib/server";
 import { log, run, text } from "./action-kit";
 
 /**
- * Billing (Dec 12), owners only. Stripe runs in test mode only; local mode
- * applies a plan at once, on localhost, with no payment.
+ * Billing (Dec 13), owners only. Chargebee with Paystack, on Chargebee's test
+ * site until going live is decided; local mode applies a plan at once, on
+ * localhost, with no payment.
  */
 
 export async function startCheckoutAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   let url = "";
   const result = await run<undefined>("billing", async (s) => {
-    url = await startCheckout(env, s, text(form, "plan"));
-    await log(s, { action: "billing.checkout_started", target: PLANS[text(form, "plan") as PaidPlan].label });
+    const plan = text(form, "plan");
+    const interval = text(form, "interval");
+    url = await startCheckout(env, s, plan, interval);
+    if (isPaidPlan(plan)) await log(s, { action: "billing.checkout_started", target: `${PLANS[plan].label}, ${interval === "year" ? "yearly" : "monthly"}` });
     return { ok: true };
   });
   if (!result.ok) return result;

@@ -222,7 +222,12 @@ describe("the alerts job", () => {
 
   it("announces at most a batch at a time, and the rest on the next go", async () => {
     const extra = 3;
-    for (let i = 0; i < ALERT_BATCH + extra; i++) await published(a.id, await site(a.id, `s${i}.example.com`), at(5 * HOUR), at(6 * HOUR));
+    // More sites than any plan allows, so they are put in directly (plans, Dec 13).
+    for (let i = 0; i < ALERT_BATCH + extra; i++) {
+      const siteId = `site_batch${i}_${a.id}`;
+      await env.DB.prepare("INSERT INTO sites (id, account_id, domain, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)").bind(siteId, a.id, `s${i}.example.com`, NOW.toISOString(), NOW.toISOString()).run();
+      await published(a.id, siteId, at(5 * HOUR), at(6 * HOUR));
+    }
     expect((await sendDueAlerts(env, mailer, APP, NOW)).announced).toBe(ALERT_BATCH);
     expect((await sendDueAlerts(env, mailer, APP, NOW)).announced).toBe(extra);
   }, 20_000); // sets up 53 sites and campaigns, slow while the whole suite runs at once

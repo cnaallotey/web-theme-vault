@@ -63,6 +63,13 @@ export type ReportEventCode = keyof typeof REPORT_EVENTS;
 export type ReportEvent = (typeof REPORT_EVENTS)[ReportEventCode];
 /** Views come with every page view, so they have their own rate limit and never crowd out clicks (Dec 12). */
 export const VIEW_EVENTS: readonly ReportEvent[] = ["banner_view", "popup_view"];
+/**
+ * Views are sampled (Dec 13): the script reports 1 in VIEW_SAMPLE of them and each
+ * one reported counts as VIEW_SAMPLE, so busy sites write a tenth as often. Clicks
+ * and copied codes are still counted one by one. View numbers are estimates.
+ */
+export const VIEW_SAMPLE = 10;
+export const VIEW_CODES: readonly ReportEventCode[] = ["s", "v"];
 export const EVENT_MAX_BYTES = 200;
 const CAMPAIGN_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
@@ -91,4 +98,6 @@ export function parseEvent(text: string): { siteId: string; campaignId: string; 
  * and only then does the page send the pick, to that dashboard's origin.
  */
 export const PICK_PARAM = "theme_pick";
-export const PICK_MESSAGE = { ready: "themejs:pick-ready", hello: "themejs:pick-hello", picked: "themejs:picked" } as const;
+export const PICK_MESSAGE = { ready: "themejs:pick-ready", hello: "themejs:pick-hello", picked: "themejs:picked", scanned: "themejs:scanned" } as const;
+/** `?theme_pick=scan` opens the same bar to scan the page for a theme suggestion instead (Dec 12). */
+export const SCAN_VALUE = "scan";

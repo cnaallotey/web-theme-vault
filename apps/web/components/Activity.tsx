@@ -46,6 +46,10 @@ export function describe(e: ActivityEntry): ReactNode {
       return <>made the theme {t}</>;
     case "theme.saved":
       return <>saved the theme {t}</>;
+    case "theme.suggested":
+      return d ? <>asked for a suggestion for {t} from a scan of {d}</> : <>asked for a suggestion for {t}</>;
+    case "suggestions.agreed":
+      return <>agreed that scans for theme suggestions send the page outline to Anthropic</>;
     case "palette.saved":
       return <>changed the brand colours</>;
     case "file.uploaded":

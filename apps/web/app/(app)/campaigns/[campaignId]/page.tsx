@@ -8,7 +8,7 @@ import { ActivityList } from "../../../../components/Activity";
 import { OnlyFor } from "../../../../components/Role";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
-import { can, listActivity, getApprovalStatus, getCampaign, getCampaignReport, getClient, getPalette, getSite, getTheme, listUploads } from "../../../../lib/server";
+import { can, listActivity, getApprovalStatus, getCampaign, getCampaignReport, getClient, getPalette, getSite, getTheme, listUploads, suggestInfo } from "../../../../lib/server";
 import {
   campaignPreviewAction,
   cancelApprovalLinkAction,
@@ -47,6 +47,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
   // Publishing stays with the agency; for a client's site it only warns when this version is not approved.
   const history = await listActivity(env, session.accountId, { campaignId: campaign.id, withoutAnswers: true, limit: 10 });
   const lockedForMe = campaign.status === "published" && !can(session.role, "publish");
+  const suggest = lockedForMe ? undefined : await suggestInfo(env, session.accountId);
   const again = campaign.holiday ? `It comes back every year with ${HOLIDAYS[campaign.holiday].name}.` : "It comes back on the same dates every year.";
   const unapproved = (client !== null || approval.state !== "none") && approval.state !== "approved";
 
@@ -120,7 +121,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
 
       {(campaign.status !== "draft" || report.days.length > 0) && (
         <Card title="Results">
-          <CampaignReport report={report} campaignId={campaign.id} />
+          <CampaignReport report={report} download={`/reports/export?campaign=${encodeURIComponent(campaign.id)}`} />
         </Card>
       )}
 
@@ -133,6 +134,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ campa
           <ThemeEditor initial={campaign.settings} artBase={env.DELIVERY_ORIGIN} palette={palette} fileName={`${theme?.name ?? "Campaign"} for ${site.domain}`}
             pick={{ campaignId: campaign.id, domain: site.domain }}
             uploads={uploads}
+            suggest={suggest}
           />
         </ActionForm>
       </Card>

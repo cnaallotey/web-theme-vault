@@ -325,7 +325,8 @@
 
 /* Billing (Dec 12): the mode note, the plan facts and the plan choices. */
 .a-billing-mode,
-.a-billing-done {
+.a-billing-done,
+.a-billing-off {
   max-width: 72rem;
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
@@ -336,6 +337,11 @@
 .a-billing-done {
   border-style: solid;
   border-color: var(--s-mint, #1f8a5b);
+}
+/* No plan in force (Dec 13): themes are not showing. */
+.a-billing-off {
+  border-style: solid;
+  border-width: 3px;
 }
 .a-billing-facts {
   display: grid;

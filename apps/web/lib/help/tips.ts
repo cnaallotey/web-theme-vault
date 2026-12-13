@@ -20,6 +20,6 @@ export const TIPS = {
   planner: { id: "planner-1", text: "Every site marks every holiday until you untick some in the Holidays card on its page.", link: "The holiday planner", href: "/help/holiday-planner" },
   clients: { id: "clients-1", text: "Invited client people see only their own sites, read only. Send them the guide for clients so they know what to expect.", link: "Guide for clients", href: "/help/client-guide" },
   team: { id: "team-1", text: "Editors can draft and preview but cannot change what visitors see. Publishers can publish but cannot change the team.", link: "Roles explained", href: "/help/team-roles" },
-  reports: { id: "reports-1", text: "Each kind of event is counted once per page view, with nothing stored about visitors. Banner views start on 12 December 2026.", link: "About reports", href: "/help/reports" },
+  reports: { id: "reports-1", text: "Each kind of event is counted once per page view, with nothing stored about visitors. Banner and popup views are estimated from 1 in 10 page views.", link: "About reports", href: "/help/reports" },
   groups: { id: "groups-1", text: "Each site gets its own draft, so you can still change one site's promo code before publishing them together.", link: "One theme on several sites", href: "/help/several-sites" },
 } as const satisfies Record<string, Tip>;

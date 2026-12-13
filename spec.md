@@ -14,7 +14,9 @@ Dec 4, 2026 · @Charles
 
 > **Changed Dec 12, 2026:** campaigns can repeat every year with a holiday that moves (Easter, Eid, Mothering Sunday, Mother's Day, Father's Day, Black Friday, Ghana Farmers' Day), and a holiday planner shows each site's coming holidays with a nudge when one is near and nothing is planned. Banner views, a Reports page across campaigns and CSV exports also moved into the first release, along with a public help centre (guides, a guide for clients and developer docs) and in-app tips. White label also moved in: an agency can show clients its own name, logo, colour and contact, and leave out the themejs name. So did a WordPress plugin, a Shopify app (both add the script for a pasted site ID) and monthly plans paid through Stripe, in test mode only. Changed lines are marked *(changed Dec 12)*.
 
-> **Proposed Dec 12, 2026 (not decided):** theme suggestions from a scan of the owner's own page, made by Claude. See "Proposed: theme suggestions from a page scan". Nothing is built and the scope is not changed.
+> **Decided Dec 13, 2026:** most open questions are answered: themejs is part of Clientra; billing moves from Stripe to Chargebee with Paystack, in US dollars, with annual plans and a 14-day trial; when a plan ends the script stops showing themes; white label and theme suggestions are for paid plans; and more. See "Decided Dec 13: what changes"; all of it was built the same day (not yet committed or deployed).
+
+> **Also changed Dec 12, 2026:** theme suggestions from a scan of the owner's own page, made with Claude, moved into the first release. See "Theme suggestions from a page scan". They are off in production until an Anthropic account exists. Changed lines are marked *(suggestions, Dec 12)*.
 
 ## Overview
 
@@ -45,6 +47,7 @@ A managed platform that adds a holiday or campaign theme to any website with one
 | Alerts *(changed Dec 11)* | Emails to the team when a client approves or asks for changes, and about a day before a published campaign starts or ends; each person chooses which they get | Other channels (Slack, SMS), daily digests, script-missing alerts on their own |
 | Platforms | Any site that allows a script tag; a WordPress plugin and a Shopify app (theme app embed) that add it for a pasted site ID *(changed Dec 12)* | Listing in the WordPress plugin directory and the Shopify App Store, linking a shop to a site without copying the ID |
 | Billing | Manual invoicing for early users; Shop and Agency monthly plans through Stripe Checkout, in test mode only, with each plan's site limit; Stripe's billing page to change plan, update the card or cancel *(changed Dec 12)* | Live payments, Paystack, annual plans, taxes |
+| Suggestions *(suggestions, Dec 12)* | Theme suggestions from a scan of one page of the owner's own site, made with Claude: colours, fonts, site element styles, ornaments and the banner's position, shown as changes to apply or discard in the editor, with a monthly limit per account; a local mode without AI for trying it on localhost | Screenshots of the page, scanning several pages, suggesting the holiday, suggestions for clients |
 | Insight | Last seen status per site; click reports per campaign: banner clicks, popup views, popup button clicks and codes copied, counted per UTC day *(changed Dec 7)*; banner views and the banner click rate, a Reports page across every campaign by date range, site and client, and CSV exports of a campaign or a report *(changed Dec 12)* | Reports for clients to download, scheduled report emails, visitor-level analytics |
 
 ## Flows and requirements
@@ -146,7 +149,7 @@ Publishing writes a small config file per site, so loading a theme never touches
 
 | Component | Does | Reads and writes |
 | --- | --- | --- |
-| App Worker (Next.js) | Dashboard, auth, campaigns, publishing, uploads, client pages and approval links *(changed Dec 7)*, team and activity log, campaign groups, and the email alerts job on a 15-minute cron trigger *(changed Dec 11)* | Reads and writes D1, writes KV and R2, sends email |
+| App Worker (Next.js) | Dashboard, auth, campaigns, publishing, uploads, client pages and approval links *(changed Dec 7)*, team and activity log, campaign groups, and the email alerts job on a 15-minute cron trigger *(changed Dec 11)*; theme suggestions *(suggestions, Dec 12)* | Reads and writes D1, writes KV and R2, sends email, calls the Claude API for suggestions |
 | Delivery Worker (plain TypeScript) | Serves the script, config and artwork, receives pings and click events | Reads KV and R2, writes only `last_seen_at` and `campaign_stats` counts in D1 *(changed Dec 7)* |
 | Embed script | Renders the active theme in the browser | Calls only the Delivery Worker |
 
@@ -173,7 +176,7 @@ Publishing writes a small config file per site, so loading a theme never touches
 2. If a campaign is within its dates (stored in UTC), the script renders it.
 3. On any error or missing config, it does nothing.
 
-**Preview flow:** the app writes a draft config under a random, expiring token. Only a link carrying that token shows the draft. With `theme_pick=1` added, the page also loads the click-to-pick bar (`picker.<hash>.js`). *(changed Dec 7)*
+**Preview flow:** the app writes a draft config under a random, expiring token. Only a link carrying that token shows the draft. With `theme_pick=1` added, the page also loads the click-to-pick bar (`picker.<hash>.js`). *(changed Dec 7)* With `theme_pick=scan` it loads the scan bar for suggestions (`scan.<hash>.js`) instead and does not draw the theme, so the scan reads the site as it is. *(suggestions, Dec 12)*
 
 **Rules**
 
@@ -239,15 +242,15 @@ It reads the config, checks the dates, then renders the banner, effects and coun
 
 Cloudflare recommends vinext for new Next.js apps, but it has been described as beta. Run `npx vinext check` early, and fall back to the [OpenNext adapter](https://developers.cloudflare.com/workers/framework-guides/web-apps/opennext/) if something breaks. KV updates are not instant everywhere, so test the 5 minute target, including the off switch.
 
-## Proposed: theme suggestions from a page scan *(proposed Dec 12, not decided)*
+## Theme suggestions from a page scan *(suggestions, Dec 12)*
 
-> Not in either column of the MVP scope yet, and nothing is built. This section records the proposal so it can be decided; the questions it needs answered are at the end of the open questions, marked *(AI proposal, Dec 12)*.
+> Proposed and then moved into the first release on Dec 12. Built, and off in production (`SUGGEST_MODE` "off") until an Anthropic account and key exist. Locally it runs in "local" mode, which makes a plain suggestion from the page's colours without AI. Its open questions are marked *(suggestions, Dec 12)*; the placeholders used are named there.
 
 **Idea:** the owner scans one page of their site, and Claude suggests a theme that fits its layout: colours taken from the site's own brand colours, fonts that match the site, which buttons and headings to restyle, where ornaments go (logo, main button, cart icon) and where the banner sits (for example at the bottom when the header stays fixed at the top). The suggestion opens in the editor as a draft. Nothing goes live until the owner publishes it.
 
 **Flow**
 
-1. In the theme editor, the owner presses "Suggest from my site" and chooses a site.
+1. In the theme editor, the owner chooses a site and presses "Scan a page of" it, under "Suggest from my site".
 2. The site opens in a new tab through the private preview link, as click-to-pick does today. A bar asks the owner to scan the page they are on.
 3. The scan reads an outline of the page and sends it back to the dashboard tab the same way a pick does: the logo, header, menu, main heading, buttons, prices, product cards, cart icon and footer, with each one's position, whether it stays fixed on scroll, its colours and fonts, and its ID or class names in the form a theme accepts.
 4. The App Worker sends the outline to Claude, which returns a theme in the theme format.
@@ -256,7 +259,7 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 
 **Requirements**
 
-- The scan runs only in the owner's browser on a preview link they opened, never for visitors. The visitor script (`theme.js`) does not change and stays under its 15 KB limit; the scan is part of the picker file, which loads only for preview links.
+- The scan runs only in the owner's browser on a preview link they opened, never for visitors. The visitor script (`theme.js`) gains only the few bytes that choose the scan file, and stays under its 15 KB limit; the scan is its own file (`scan.<hash>.js`, under 6 KB compressed), loaded only on scan links.
 - A suggestion is a draft. It is never published, scheduled or applied to a site on its own.
 - Every ID or class name in a suggestion must come from the scan. Every colour pair must pass the readability check (4.5:1) after the fixes are applied.
 - The outline holds structure, positions, colours, fonts and names only: no form values, no text typed by visitors, no cookies or storage. Whether it holds the page's visible text (headings, button words) is an open question.
@@ -268,13 +271,13 @@ Cloudflare recommends vinext for new Next.js apps, but it has been described as 
 
 | Part | Layer | Does |
 | --- | --- | --- |
-| Scan | Embed (picker file) | Builds the outline on the owner's page and posts it to the dashboard tab |
+| Scan | Embed (`scan.<hash>.js`) | Builds the outline on the owner's page and posts it to the dashboard tab |
 | Outline and suggestion types, the name filter | Shared | The outline's shape, and the check that every suggested name is in the outline |
 | Suggest action | Web (App Worker) | Checks ownership and the monthly limit, calls Claude with structured output in the theme format, runs the checks and returns the draft |
 
 This keeps to the layer order (embed and web both use shared; nothing imports upward).
 
-**Cost** (estimate, not measured): about 10,000 tokens in and 5,000 out per suggestion, roughly $0.10 to $0.20 each on Claude Opus 5.5 at today's prices. A screenshot of the page would help judge the look but needs either a large library in the picker file or a paid screenshot service, so the first version would send the text outline only.
+**Cost** (estimate, not measured): about 10,000 tokens in and 5,000 out per suggestion, roughly $0.10 to $0.20 each on Claude Opus 5.5 at today's prices. A screenshot of the page would help judge the look but needs either a large library in the scan file or a paid screenshot service, so the first version sends the text outline only.
 
 ## Pricing, launch and open questions
 
@@ -300,52 +303,106 @@ This keeps to the layer order (embed and web both use shared; nothing imports up
 - Ornament targets (logo, main button, product cards) are best guesses from common markup, so some sites will need the preview to confirm placement. *(ornaments, Dec 5)*
 - A compromised script would affect every client site, so access to publishing it must be tightly limited.
 - Owners may upload fonts or pictures they have no licence to use on the web. The Files page asks them to check; the platform cannot. *(changed Dec 7)*
-- If theme suggestions are built, a suggestion can look wrong on pages the owner did not scan, and each one costs money whether or not it is kept. The preview link and the monthly limit are the guards. *(AI proposal, Dec 12)*
+- A suggestion can look wrong on pages the owner did not scan, and each one costs money whether or not it is kept. The preview link and the monthly limit are the guards. *(suggestions, Dec 12)*
+
+## Decided Dec 13: what changes
+
+> Answers to the open questions given on Dec 13. Lines marked *(recommended and accepted Dec 13)* are recommendations the owner asked for and accepted without seeing the detail first, so they can still be changed. **All of it was built on Dec 13** (not yet committed or deployed); where a section above disagrees, this section wins. Migration `0020_plans.sql` adds the trial end, the themes-off date and the suggestion agreement. Accounts that existed before it got a fresh 14-day trial from the day it runs, which only ends once billing is switched on.
+
+**Plans** *(built Dec 13)*
+
+| | Trial | Shop | Agency |
+|---|---|---|---|
+| Price | Free, 14 days, no card | $5 a month or $50 a year | $29 a month or $290 a year |
+| Sites | 3 | 1 | 20 |
+| Clients (20 people each) | 3 | 3 | 200 |
+| Team, counting the owner | 2 | 3 | 25 |
+| Files | 40 files, 20 MB | 40 files, 20 MB | 40 files, 20 MB |
+| White label | No | Yes | Yes |
+| Theme suggestions | No | 20 a month (placeholder) | 20 a month (placeholder) |
+
+- When a trial or a paid plan ends, the sites keep working but the script stops showing themes on them. Nothing is deleted, and choosing a plan brings the themes back. A failed payment that is being retried keeps the themes showing; a cancelled plan stops at the end of the paid period.
+- An account already over a lower limit keeps what it has; only adding more is refused, with a message naming the plan that allows it.
+
+**Billing** *(built Dec 13; production stays off until the keys are shared)*
+
+- Chargebee manages the subscriptions for every buyer, with Paystack as its card gateway; Stripe and its code are removed. US dollars only, cards only, no tax collected for now.
+- Chargebee's hosted checkout and billing page replace Stripe's. Its webhooks are checked (Basic Auth on the webhook URL, then the event is fetched again from Chargebee's API before it is trusted), each event is handled once, and an older event never undoes a newer one. The plan comes from Chargebee's plan price IDs, never from the browser.
+- "local" billing mode stays, for trying the flow on localhost with no payment. Billing stays off in production until the owner shares the Chargebee keys and Paystack is switched on for the site.
+
+**Holidays** *(built Dec 13)*
+
+- New sites start with New Year, Valentine's Day, Easter, Mother's Day (May), Father's Day, Halloween, Black Friday and Christmas. Mothering Sunday, Eid al-Fitr, Eid al-Adha and the Ghana holidays start off; the owner turns them on. Existing sites keep their current list.
+
+**Reports** *(built Dec 13)*
+
+- The script reports 1 in 10 banner and popup views, each counted as 10, so busy sites write a tenth as often. Clicks and copied codes are still counted one by one. Reports and exports call view numbers estimates.
+- Clients can download the report (CSV) of their own campaigns from the client pages.
+
+**Theme suggestions** *(built Dec 13; production stays off until the Anthropic key is shared)*
+
+- Paid plans only. The trial sees what the feature does and a link to choose a plan.
+- The outline adds the page's visible words, cut short: the main heading, a few other headings, button words and menu links. Never form fields, prices, product lists or anything typed in.
+- The request names the site's coming marked holidays; the suggestion picks one, says which and why, and styles the theme for it. The editor shows the chosen holiday before anything is applied.
+- Before an account's first scan, the person agrees once to the page outline being sent to Anthropic; who agreed and when is recorded. The privacy page names Anthropic as a processor and says what a scan sends and why, and that only a count of suggestions is kept. The owner reviews the wording later.
+- Production switches to Claude once the owner shares the Anthropic key, set with `wrangler secret put ANTHROPIC_API_KEY`.
+
+**Parked**
+
+- Theme sales (the marketplace), and Shopify's own billing for the Shopify app. While Shopify billing is parked, the Shopify app cannot be listed in the App Store (Shopify requirement 1.2).
+
+**Pages** *(built Dec 13, as drafts)*
+
+- A privacy policy page and a terms page at `/privacy` and `/terms`. Both stores and theme suggestions need them, and the plugin readme already links to them. Built as drafts written from what the product does, with a "draft for review" notice and `[PLACEHOLDER: …]` for the company name and address, privacy contact, account deletion, refunds, liability and governing law. The owner fills these in and approves the text before launch.
 
 **Open questions**
 
 - [x] What is the product name? **themejs** *(decided Dec 5)*
-- [ ] Is this part of Clientra or a separate brand?
-- [ ] Should local buyers pay in cedis through Paystack?
+- [x] Is this part of Clientra or a separate brand? **Part of Clientra** *(decided Dec 13)*
+- [x] Should local buyers pay in cedis through Paystack? **Paystack, with Chargebee managing the subscriptions** *(decided Dec 13)*. Chargebee keeps the plans, checkout, billing page and webhooks; Paystack is its card gateway. Chargebee's own docs say Paystack takes cards only, needs a separate Paystack business account per currency, always asks for 3D Secure, cannot update saved cards through the API or by itself, and is marked as a private beta that Chargebee support has to switch on for test and live sites.
 - [ ] Who designs the theme artwork? The ornament pictures are placeholders too. *(ornaments, Dec 5)*
-- [ ] How much file space should each plan get? 40 files and 20 MB an account are placeholders. *(added Dec 7)*
-- [ ] How many clients and invited people should each plan allow? 200 clients and 20 people a client are placeholders. *(added Dec 7)*
-- [ ] How many team members should each plan allow? 25 people an account is a placeholder. *(added Dec 11)*
-- [ ] How long should the activity log be kept? 365 days is a placeholder. *(added Dec 11)*
-- [ ] Should alert emails be on for everyone until they turn them off? On is a placeholder. *(added Dec 11)*
-- [ ] Which address should alert emails come from? They use the sign-in sender for now. *(added Dec 11)*
-- [ ] How many sites can one campaign group hold? 50 is a placeholder. *(added Dec 11)*
-- [ ] Are the Eid dates right? The table (2026 to 2035) holds expected dates that need checking against the moon sighting each year. *(added Dec 12)*
-- [ ] Mother's Day: the planner lists both Mothering Sunday (UK and Ireland, three Sundays before Easter) and Mother's Day (second Sunday of May). Should sites start with only one? *(added Dec 12)*
-- [ ] Should every site mark every holiday until changed? All is a placeholder. *(added Dec 12)*
-- [ ] When should holiday nudges go? 14 days ahead at 08:00 UTC is a placeholder. *(added Dec 12)*
-- [ ] Ghana Founders' Day: 4 August is used. Should 21 September (Kwame Nkrumah's birthday) be used instead, or both? *(added Dec 12)*
-- [ ] Banner views add one database write per page view with a banner. Is that acceptable for the busiest sites, or should views be sampled or batched? 1,200 views a minute per site is a placeholder limit. *(added Dec 12)*
-- [ ] Should clients be able to download their campaigns' reports from the client pages? They see the Results card but have no download. *(added Dec 12)*
-- [ ] Should the help centre live on its own domain (for example help.themejs…) or stay at /help on the app? It stays at /help for now. *(added Dec 12)*
+- [x] How much file space should each plan get? **40 files and 20 MB an account** *(decided Dec 13)*
+- [x] How many clients and invited people should each plan allow? **Trial 3 clients, Shop 3 clients, Agency 200 clients; 20 people a client on every plan** *(recommended and accepted Dec 13)* See "Decided Dec 13: what changes".
+- [x] How many team members should each plan allow? **Trial 2, Shop 3, Agency 25 people an account, counting the owner** *(recommended and accepted Dec 13)*
+- [x] How long should the activity log be kept? **365 days** *(decided Dec 13)*
+- [x] Should alert emails be on for everyone until they turn them off? **Yes, on** *(decided Dec 13)*
+- [x] Which address should alert emails come from? **The sign-in sender** *(decided Dec 13)*
+- [x] How many sites can one campaign group hold? **50** *(decided Dec 13)*
+- [x] Are the Eid dates right? **Yes, use the table** *(decided Dec 13)*. They are still expected dates, so they are checked against the moon sighting each year.
+- [x] Mother's Day: should sites start with only one of Mothering Sunday and Mother's Day (May)? **Yes, only one, and the owner can change it** *(decided Dec 13)*. Which one: **Mother's Day (May)**, with Mothering Sunday off until the owner turns it on *(recommended and accepted Dec 13)*
+- [x] Should every site mark every holiday until changed? **No** *(decided Dec 13)*. New sites start with New Year, Valentine's Day, Easter, Mother's Day (May), Father's Day, Halloween, Black Friday and Christmas; Mothering Sunday, both Eids and the three Ghana holidays start off, and the owner turns them on *(recommended and accepted Dec 13)*
+- [x] When should holiday nudges go? **14 days ahead at 08:00 UTC** *(decided Dec 13)*
+- [x] Ghana Founders' Day: 4 August or 21 September? **4 August** *(decided Dec 13)*
+- [x] Banner views: one database write per view, or sampled or batched? **Sampled: the script reports 1 in 10 banner and popup views, each counted as 10; clicks and copied codes are still counted one by one, and reports call view numbers estimates** *(recommended and accepted Dec 13)* The 1,200 a minute limit stays.
+- [x] Should clients be able to download their campaigns' reports from the client pages? **Yes, as a report (CSV), for their own campaigns only** *(decided Dec 13)*
+- [x] Should the help centre live on its own domain or stay at /help? **Stay at /help** *(decided Dec 13)*
 - [ ] Who checks the setup steps for Shopify, WordPress, Wix, Squarespace and Webflow when those products change their menus? *(added Dec 12)*
-- [ ] Are the suggested run lengths right (for example Christmas from 1 to 27 December, Black Friday 4 days either side)? *(added Dec 12)*
-- [ ] Which plan includes white label? Every account has it for now. *(added Dec 12)*
-- [ ] Should agencies get their own domain for client pages and the script (for example clients.agency.com)? It needs Cloudflare for SaaS custom hostnames, a paid resource, so nothing is built or created. *(added Dec 12)*
-- [ ] Should client emails come from the agency's own address or domain? That needs each agency's domain verified with the email provider. For now they come from the platform's address with the agency's name. *(added Dec 12)*
-- [ ] Should the client sign-in page show an agency's brand? Without a custom domain it cannot tell whose client is signing in, so it shows the themejs look. *(added Dec 12)*
-- [ ] What does a trial include, and for how long? Trial accounts have no site limit and no end date for now. *(added Dec 12)*
-- [ ] What happens when a paid plan ends? The account goes back to the trial for now, and its sites keep working. *(added Dec 12)*
-- [ ] Are the Shop ($5, 1 site) and Agency ($29, up to 20 sites) prices final, and should there be annual plans? Both are the proposed prices from this spec. *(added Dec 12)*
-- [ ] Should Stripe collect taxes (Stripe Tax) and in which currencies should prices show? US dollars only for now. *(added Dec 12)*
-- [ ] When should billing go live? It needs a Stripe account (not created), live keys and a webhook endpoint. Billing is off in production until then. *(added Dec 12)*
-- [ ] Shopify App Store apps that charge merchants are expected to use Shopify's own billing. Should Shopify stores pay through Shopify, or should the app stay free with payment on themejs? *(added Dec 12)*
-- [ ] Should the Shopify app and the WordPress plugin be listed in the Shopify App Store and the WordPress plugin directory? Each needs an account (not created), a review and a privacy policy page. *(added Dec 12)*
-- [ ] Should a Shopify store be linked to its themejs site through sign-in, instead of pasting the site ID? *(added Dec 12)*
-- [ ] Theme suggestions from a page scan: should they be in the first release, later, or not at all? *(AI proposal, Dec 12)*
-- [ ] May an Anthropic API account and key be created for it? It is a paid resource billed per suggestion, so nothing is created. *(AI proposal, Dec 12)*
-- [ ] Which plans get suggestions, and how many a month? 20 a month per account would be a placeholder. *(AI proposal, Dec 12)*
-- [ ] Which Claude model should it use? Claude Opus 5.5 is the starting point; a cheaper model costs less per suggestion and may suggest less well. *(AI proposal, Dec 12)*
-- [ ] Should the outline include the page's visible text (headings, button words)? It helps the suggestion fit the shop, but it sends more of the site's content to Anthropic. Leaving it out would be the placeholder. *(AI proposal, Dec 12)*
-- [ ] What should the privacy policy and terms say about page outlines sent to Anthropic, and should owners have to agree before their first scan? *(AI proposal, Dec 12)*
-- [ ] Should a suggestion also pick the holiday, or only style a theme for the holiday the owner chose? Only the chosen holiday would be the placeholder. *(AI proposal, Dec 12)*
-- [ ] Should clients or agency editors be able to ask for suggestions, or only owners and publishers? *(AI proposal, Dec 12)*
-- [ ] Marketplace: who can sell themes? *(added Dec 5)*
-- [ ] Marketplace: what commission does the platform take? *(added Dec 5)*
-- [ ] Marketplace: how are sellers paid out? *(added Dec 5)*
-- [ ] Marketplace: how are themes reviewed before listing? *(added Dec 5)*
+- [x] Are the suggested run lengths right? **Yes** *(decided Dec 13)*
+- [x] Which plan includes white label? **Paid plans only (Shop and Agency), not the trial** *(decided Dec 13)*
+- [x] Should agencies get their own domain for client pages and the script? **No** *(decided Dec 13)*
+- [x] Should client emails come from the agency's own address or domain? **No: the platform's address with the agency's name** *(decided Dec 13)*
+- [x] Should the client sign-in page show an agency's brand? **No** *(decided Dec 13)*
+- [x] What does a trial include, and for how long? **14 days from sign-up, no card needed; up to 3 sites, 3 clients and 2 people; no white label and no theme suggestions. When it ends without a plan, the script stops showing themes, as when a paid plan ends** *(recommended and accepted Dec 13)*
+- [x] What happens when a paid plan ends? **The sites keep working, but the script stops showing themes on them** *(decided Dec 13)*. Nothing in the account is deleted, and choosing a plan again brings the themes back. While a failed payment is being retried the themes keep showing; a cancelled plan stops at the end of the paid period *(recommended and accepted Dec 13)*
+- [x] Are the Shop ($5, 1 site) and Agency ($29, up to 20 sites) prices final, and should there be annual plans? **Prices final; annual plans yes** *(decided Dec 13)*. Annual prices at 10 months for 12: **Shop $50 a year, Agency $290 a year** *(recommended and accepted Dec 13)*
+- [x] Should Stripe collect taxes, and in which currencies? **No Stripe for now** *(decided Dec 13)*. Prices are in US dollars, and no tax is collected for now.
+- [ ] When should billing go live? It needs the Chargebee site's live keys, Paystack switched on for it and a webhook endpoint. Billing is off in production until then. *(changed Dec 13)*
+- [ ] Shopify App Store apps that charge merchants are expected to use Shopify's own billing. Should Shopify stores pay through Shopify, or should the app stay free with payment on themejs? **Paused** *(Dec 13)*. Shopify's requirement 1.2 says apps that bill outside Shopify cannot be listed in the App Store, so a public listing needs Shopify billing (or the app is installed by link only, unlisted).
+- [x] Does Chargebee with Paystack replace Stripe for every buyer? **Yes, every buyer; Stripe is removed** *(decided Dec 13)*
+- [x] Which currencies should prices show in? **US dollars only** *(decided Dec 13)*. The Paystack business account connected to Chargebee must accept US dollars.
+- [x] May a Chargebee account and a Paystack account be created, and who asks Chargebee support to switch on Paystack? **The owner creates them and shares the keys** *(decided Dec 13)*. Keys go into Wrangler secrets, never into the code.
+- [x] Paystack in Chargebee takes cards only. Is that enough? **Yes, cards only** *(decided Dec 13)*
+- [x] Should the Shopify app and the WordPress plugin be listed in the Shopify App Store and the WordPress plugin directory? **Yes; the owner lists them**, following `docs/store-listing.md` *(decided Dec 13)*. Shopify's requirement 1.2 refuses App Store apps that bill outside Shopify, so the Shopify listing waits on the paused billing question below.
+- [x] Should a Shopify store be linked through sign-in instead of pasting the site ID? **No, keep pasting the site ID** *(decided Dec 13)*
+- [x] Theme suggestions from a page scan: in the first release, or later? **First release** *(decided Dec 12)*
+- [x] May an Anthropic API account and key be created for it? **The owner has created the account and will share the key** *(decided Dec 13)*. Suggestions stay off in production until the key is set as a Wrangler secret.
+- [ ] Which plans get suggestions, and how many a month? **Paid plans only (Shop and Agency), not the trial** *(decided Dec 13)*. How many is still open: 20 a calendar month (UTC) per account stays the placeholder. A suggestion counts once Claude has answered, even if the answer cannot be used.
+- [x] Which Claude model should it use? **Claude Opus 5.5** *(decided Dec 13)*. `SUGGEST_MODEL` can still change it.
+- [x] Should the outline include the page's visible text (headings, button words)? **Yes** *(decided Dec 13)*. Only the words of the main heading, a few other headings, buttons and menu links, each cut short; never form fields, prices, product lists or anything typed in *(recommended and accepted Dec 13)*
+- [x] What should the privacy policy and terms say, and should owners agree before their first scan? **Yes, a one-time agreement per account before its first scan, recorded with who agreed and when; the privacy policy names Anthropic as a processor and says what a scan sends, why, and that themejs keeps only a count of suggestions, not the outline** *(recommended and accepted Dec 13)* The owner reviews the wording later.
+- [x] Should a suggestion also pick the holiday? **Yes** *(decided Dec 13)*. The request names the site's coming marked holidays from the planner; the suggestion picks one, says which and why, and styles the theme for it. The editor shows the holiday before anything is applied *(recommended and accepted Dec 13)*
+- [x] Who may ask for suggestions? **Owners, publishers and editors; not clients** *(decided Dec 13)*
+- [ ] Marketplace: who can sell themes? **Parked: no theme sales for now** *(Dec 13)*
+- [ ] Marketplace: what commission does the platform take? **Parked** *(Dec 13)*
+- [ ] Marketplace: how are sellers paid out? **Parked** *(Dec 13)*
+- [ ] Marketplace: how are themes reviewed before listing? **Parked** *(Dec 13)*

@@ -211,9 +211,9 @@ export async function getAccountReport(env: Bindings, accountId: string, filter:
 /* ---------- CSV exports ---------- */
 
 export const EVENT_LABELS: Record<ReportEvent, string> = {
-  banner_view: "Banner views",
+  banner_view: "Banner views (estimated)",
   banner_click: "Banner clicks",
-  popup_view: "Popup views",
+  popup_view: "Popup views (estimated)",
   popup_click: "Popup button clicks",
   promo_copy: "Codes copied",
 };

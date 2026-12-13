@@ -5,14 +5,14 @@ import { OnlyFor } from "../../../../components/Role";
 import { Card, Empty, Field, PageHead, inputClass } from "../../../../components/ui";
 import { orNotFound } from "../../../../lib/next/load";
 import { requireAccount } from "../../../../lib/next/session";
-import { CLIENT_LIMITS, can, getClient, listMembers, listSites } from "../../../../lib/server";
+import { accountPlan, can, CLIENT_LIMITS, getClient, listMembers, listSites } from "../../../../lib/server";
 import { deleteClientAction, inviteMemberAction, removeMemberAction, renameClientAction, setSiteClientAction } from "../../actions";
 
 export default async function ClientPage({ params }: { params: Promise<{ clientId: string }> }) {
   const session = await requireAccount();
   const { clientId } = await params;
   const client = await orNotFound(getClient(env, session.accountId, clientId));
-  const [members, sites] = await Promise.all([listMembers(env, session.accountId, client.id), listSites(env, session.accountId)]);
+  const [members, sites, plan] = await Promise.all([listMembers(env, session.accountId, client.id), listSites(env, session.accountId), accountPlan(env, session.accountId)]);
   const theirs = sites.filter((s) => s.clientId === client.id);
   const others = sites.filter((s) => s.clientId !== client.id);
   const hidden = { clientId: client.id };
@@ -73,7 +73,7 @@ export default async function ClientPage({ params }: { params: Promise<{ clientI
         )}
         <OnlyFor role={session.role} need="publish" what="invite or remove a client's people">
         <ActionForm action={inviteMemberAction} hidden={hidden} submit="Send invitation" className="a-inline-form">
-          <Field label="Email" hint={`Up to ${CLIENT_LIMITS.membersPerClient} people. Inviting someone again sends a fresh link.`}>
+          <Field label="Email" hint={`Up to ${plan.info.peoplePerClient} people. Inviting someone again sends a fresh link.`}>
             <input name="email" type="email" required autoComplete="off" className={inputClass} placeholder="owner@client.com" />
           </Field>
         </ActionForm>

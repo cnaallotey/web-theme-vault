@@ -1,5 +1,5 @@
 import { HOLIDAY_KEYS, HOLIDAYS, REPEAT_MAX_DAYS } from "@theme/shared";
-import { ACTIVITY_KEEP_DAYS, APPROVAL_TTL_MS, NUDGE_DAYS, PAID_PLANS, PLANS, PREVIEW_TTL_SECONDS, REPORT_MAX_DAYS, ROLE_HELP, TEAM_INVITE_TTL_MS } from "../server";
+import { ACTIVITY_KEEP_DAYS, APPROVAL_TTL_MS, NUDGE_DAYS, PLANS, PREVIEW_TTL_SECONDS, REPORT_MAX_DAYS, ROLE_HELP, TEAM_INVITE_TTL_MS, TRIAL_DAYS } from "../server";
 import { installSnippet } from "../install-snippet";
 import type { Article } from "./types";
 
@@ -91,7 +91,14 @@ export const USING: Article[] = [
         "**Brand colours** keeps your colours as swatches under every colour picker, for every theme in your account.",
         "**Download theme file** and **Load a theme file** move a theme between accounts or keep a copy.",
         "**Files** holds your own pictures and fonts, to use in banners, popups and ornaments.",
+        "**Suggest from my site**, when it is switched on, scans a page of your site and suggests colours, fonts, site element styles and ornaments that fit it. See below.",
       ] },
+      { h2: "Suggest from my site" },
+      { p: "Press **Scan a page of** your site. It opens in a new tab with a bar at the bottom: go to the page that shows your site best, such as the home page, and choose **Scan this page**. The tab closes and, after up to a minute, the editor lists what the suggestion would change and why." },
+      { p: "Nothing changes until you choose **Apply to this theme**, and **Undo** puts it back. Applying changes the accent colour, the banner's and popup's colours, font and position, the site element styles and ornaments (replacing the theme's own, if the suggestion has some) and the effect's colours. Your words, links, dates and promo codes stay as they are, and text colours are kept easy to read. Save the theme to keep the result." },
+      { p: "Suggestions come with the Shop and Agency plans. Before the first scan, someone in the account agrees to how scans work, once for everyone; the [activity log](/team) records who." },
+      { p: "The scan sends the page's layout, colours, fonts and element names, and a few words from its headings, buttons and menu, cut short, so the suggestion knows what the site is about. Never prices, product lists, form fields or anything typed into the page. Suggestions are made with Claude, by Anthropic; see the [privacy policy](/privacy). Each account has a number of suggestions a month, shown under the button." },
+      { p: "The suggestion also picks the coming holiday the theme suits best, from the holidays marked for that site, and says why." },
       { p: "A campaign keeps its own copy of the design, so changing one campaign never changes another, and changing a theme later does not change campaigns already made from it." },
     ],
   },
@@ -205,21 +212,28 @@ export const USING: Article[] = [
     section: "using",
     title: "Plans and billing",
     summary: "What each plan includes, how paying works, and what happens to your sites when the plan changes.",
-    keywords: ["billing", "plan", "price", "pay", "payment", "subscription", "invoice", "cancel", "stripe", "card", "upgrade"],
+    keywords: ["billing", "plan", "price", "pay", "payment", "subscription", "invoice", "cancel", "trial", "card", "upgrade", "yearly", "annual", "chargebee", "paystack"],
     body: () => [
-      { p: "The [Billing](/billing) page shows your plan and how many sites you use. Only owners can choose or change the plan." },
-      { table: { head: ["Plan", "Price", "Sites"], rows: PAID_PLANS.map((p) => [PLANS[p].label, PLANS[p].price ?? "", PLANS[p].sites === 1 ? "1 site" : `Up to ${PLANS[p].sites} sites`]) } },
-      { p: "Prices are in US dollars, billed monthly, and may change before launch." },
+      { p: "The [Billing](/billing) page shows your plan, how many sites you use and when your trial ends. Only owners can choose or change the plan." },
+      { table: { head: ["", "Trial", "Shop", "Agency"], rows: [
+        ["Price", `Free for ${TRIAL_DAYS} days`, PLANS.shop.prices!.month + " or " + PLANS.shop.prices!.year, PLANS.agency.prices!.month + " or " + PLANS.agency.prices!.year],
+        ["Sites", String(PLANS.trial.sites), String(PLANS.shop.sites), String(PLANS.agency.sites)],
+        ["Clients", String(PLANS.trial.clients), String(PLANS.shop.clients), String(PLANS.agency.clients)],
+        ["People on your team", String(PLANS.trial.team), String(PLANS.shop.team), String(PLANS.agency.team)],
+        ["White label and theme suggestions", "No", "Yes", "Yes"],
+      ] } },
+      { p: "Prices are in US dollars. A yearly plan costs ten months' price for twelve months. No card is needed for the trial." },
       { h2: "Paying" },
-      { p: "Choosing a plan opens a payment page run by Stripe. themejs never sees your card number. Once Stripe confirms the payment, the Billing page shows your new plan, usually within seconds." },
-      { p: "**Manage billing** opens Stripe's page, where you change plan, update the card, see invoices or cancel." },
-      { h2: "When the plan changes" },
+      { p: "Choosing a plan opens a payment page run by Chargebee, which takes the card payment through Paystack. themejs never sees your card number. Once Chargebee confirms the payment, the Billing page shows your new plan, usually within seconds. Cards only for now." },
+      { p: "**Manage billing** opens Chargebee's page, where you change plan, update the card, see invoices or cancel." },
+      { h2: "When a trial or plan ends" },
       { ul: [
-        "Sites you already have keep working on any plan. A smaller plan only stops you adding more sites than it includes.",
-        "If a payment fails, the plan stays while Stripe tries again.",
-        "When a plan ends, the account goes back to the trial.",
+        "When the trial ends, or a plan ends, your sites keep working but themes stop showing on them. Nothing in your account is deleted, and choosing a plan brings the themes back within a few minutes.",
+        "A cancelled plan runs to the end of the period you paid for.",
+        "If a payment fails, the plan stays while Chargebee tries again.",
+        "A smaller plan never removes sites, clients or people you already have. It only stops you adding more than it includes.",
       ] },
-      { note: "Payments are in test mode for now: no real money is taken." },
+      { note: "Payments run on a test site for now: no real money is taken." },
     ],
   },
   {
@@ -230,6 +244,7 @@ export const USING: Article[] = [
     keywords: ["white label", "branding", "brand", "logo", "colour", "agency", "rebrand", "powered by"],
     body: () => [
       { p: "On the [Clients](/clients) page, **How your clients see you** sets what your clients see on their client pages, approval links and the emails they get from you. A preview shows the header as you change it. Owners and publishers can change it." },
+      { note: "White label comes with the Shop and Agency plans. On the free trial, clients see the plain themejs look. If a plan ends, your settings are kept and come back when you choose a plan again." },
       { table: { head: ["Setting", "What it changes"], rows: [
         ["Name clients see", "Your name in the header, on approval links and in emails. Empty uses your account name."],
         ["Logo", "A picture from your [files](/help/themes), shown in the header. PNG, JPEG and GIF logos also go in emails; email programs do not show SVG or WebP."],
@@ -291,7 +306,7 @@ export const USING: Article[] = [
       { p: "The **Results** card on a campaign shows its totals and a row per day, and **Download as CSV** saves them." },
       { h2: "Every campaign" },
       { p: `The [Reports](/reports) page adds up every campaign for the last 7, 30 or 90 days, the last year, or any dates up to ${REPORT_MAX_DAYS} days, for all sites, one site or one client. It shows the totals, a chart by day and a row per campaign, and downloads as CSV.` },
-      { note: "Banner views were first counted on 12 December 2026, so earlier campaigns have clicks but no views, and no banner click rate." },
+      { note: "Banner views were first counted on 12 December 2026, so earlier campaigns have clicks but no views, and no banner click rate. From 13 December, banner and popup views are estimates: the script reports 1 in 10 of them and each counts as 10. Clicks and copied codes are counted one by one." },
     ],
   },
   {

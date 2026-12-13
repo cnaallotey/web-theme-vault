@@ -1,12 +1,12 @@
 // Builds dist/: theme.js, the ornament engine (ornaments.<hash>.js) and its
 // art, the particle effects (effects.<hash>.js), the popup (popup.<hash>.js)
-// the click-to-pick bar (picker.<hash>.js) and the web fonts. Fails the build if any
+// the click-to-pick bar (picker.<hash>.js), the scan bar for suggestions (scan.<hash>.js) and the web fonts. Fails the build if any
 // script breaks its size budget.
 import { createHash } from "node:crypto";
 import { copyFileSync, cpSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { build } from "esbuild";
 import { FONT_FILES } from "./fonts.mjs";
-import { checkSize, EFFECTS_LIMIT_BYTES, LIMIT_BYTES, ORNAMENTS_LIMIT_BYTES, PICKER_LIMIT_BYTES, POPUP_LIMIT_BYTES } from "./size.mjs";
+import { checkSize, EFFECTS_LIMIT_BYTES, LIMIT_BYTES, ORNAMENTS_LIMIT_BYTES, PICKER_LIMIT_BYTES, POPUP_LIMIT_BYTES, SCAN_LIMIT_BYTES } from "./size.mjs";
 
 const common = {
   bundle: true,
@@ -33,6 +33,7 @@ const engine = await part("ornaments", "src/ornaments/main.ts");
 const effects = await part("effects", "src/effects/main.ts");
 const popup = await part("popup", "src/popup/main.ts");
 const picker = await part("picker", "src/picker/main.ts");
+const scan = await part("scan", "src/picker/scan-main.ts");
 
 // 2. theme.js, told which files to load.
 await build({
@@ -48,6 +49,8 @@ await build({
     __POPUP_SRI__: JSON.stringify(popup.sri),
     __PICKER_FILE__: JSON.stringify(picker.file),
     __PICKER_SRI__: JSON.stringify(picker.sri),
+    __SCAN_FILE__: JSON.stringify(scan.file),
+    __SCAN_SRI__: JSON.stringify(scan.sri),
   },
 });
 
@@ -73,7 +76,7 @@ writeFileSync(
     "  X-Content-Type-Options: nosniff",
     "  Cross-Origin-Resource-Policy: cross-origin",
     "",
-    ...["/ornaments.*", "/effects.*", "/popup.*", "/picker.*"].flatMap((path) => [
+    ...["/ornaments.*", "/effects.*", "/popup.*", "/picker.*", "/scan.*"].flatMap((path) => [
       path,
       "  Cache-Control: public, max-age=31536000, immutable",
       "  X-Content-Type-Options: nosniff",
@@ -102,7 +105,8 @@ const engineOk = checkSize(`dist/${engine.file}`, ORNAMENTS_LIMIT_BYTES);
 const effectsOk = checkSize(`dist/${effects.file}`, EFFECTS_LIMIT_BYTES);
 const popupOk = checkSize(`dist/${popup.file}`, POPUP_LIMIT_BYTES);
 const pickerOk = checkSize(`dist/${picker.file}`, PICKER_LIMIT_BYTES);
-if (!themeOk || !engineOk || !effectsOk || !popupOk || !pickerOk) {
-  console.error("[size] Over the compressed limit (theme.js 15 KB, ornament engine 10 KB, effects 6 KB, popup 6 KB, picker 6 KB). Build failed.");
+const scanOk = checkSize(`dist/${scan.file}`, SCAN_LIMIT_BYTES);
+if (!themeOk || !engineOk || !effectsOk || !popupOk || !pickerOk || !scanOk) {
+  console.error("[size] Over the compressed limit (theme.js 15 KB, ornament engine 10 KB, effects 6 KB, popup 6 KB, picker 6 KB, scan 6 KB). Build failed.");
   process.exit(1);
 }

@@ -1,4 +1,4 @@
-import { EVENT_MAX_BYTES, parseEvent, VIEW_EVENTS } from "@theme/shared";
+import { EVENT_MAX_BYTES, parseEvent, VIEW_EVENTS, VIEW_SAMPLE } from "@theme/shared";
 import { CORS } from "./http";
 import { originHosts } from "./ping";
 
@@ -23,16 +23,18 @@ export async function countEvent(request: Request, env: Env, now: Date): Promise
   if (!hosts) return empty(204);
   // Keyed on the site ID only. Over the limit, events are dropped, not queued.
   // Views (banner and popup) have their own limit, so a busy site's views never use up its clicks (Dec 12).
-  const limiter = VIEW_EVENTS.includes(ev.event) ? env.VIEW_LIMITER : env.EVENT_LIMITER;
+  const view = VIEW_EVENTS.includes(ev.event);
+  const limiter = view ? env.VIEW_LIMITER : env.EVENT_LIMITER;
   const { success } = await limiter.limit({ key: ev.siteId });
   if (!success) return empty(429);
   await env.DB.prepare(
     `INSERT INTO campaign_stats (campaign_id, day, event, count)
-     SELECT c.id, ?1, ?2, 1 FROM campaigns c JOIN sites s ON s.id = c.site_id
+     SELECT c.id, ?1, ?2, ?7 FROM campaigns c JOIN sites s ON s.id = c.site_id
      WHERE c.id = ?3 AND c.site_id = ?4 AND c.status = 'published' AND s.domain IN (?5, ?6)
-     ON CONFLICT (campaign_id, day, event) DO UPDATE SET count = count + 1`,
+     ON CONFLICT (campaign_id, day, event) DO UPDATE SET count = count + ?7`,
   )
-    .bind(now.toISOString().slice(0, 10), ev.event, ev.campaignId, ev.siteId, hosts[0], hosts[1])
+    // The script reports 1 in VIEW_SAMPLE views (Dec 13), so each one counts as that many.
+    .bind(now.toISOString().slice(0, 10), ev.event, ev.campaignId, ev.siteId, hosts[0], hosts[1], view ? VIEW_SAMPLE : 1)
     .run();
   return empty(204);
 }

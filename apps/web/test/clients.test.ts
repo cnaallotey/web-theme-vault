@@ -28,6 +28,7 @@ import {
   switchOffCampaign,
   publishCampaign,
   updateCampaign,
+  PLANS,
 } from "../lib/server";
 import { clientEmail, type ClientInvite, type Mailer } from "../lib/server/mailer";
 import { NOW, makeAccount } from "./helpers";
@@ -152,7 +153,7 @@ describe("invitations and client sign-in", () => {
 
   it("stop at the most people a client can have", async () => {
     const stmt = env.DB.prepare("INSERT INTO client_members (id, client_id, email, created_at) VALUES (?, ?, ?, ?)");
-    await env.DB.batch(Array.from({ length: CLIENT_LIMITS.membersPerClient }, (_, i) => stmt.bind(`m${i}`, clientA, `p${i}@example.com`, NOW.toISOString())));
+    await env.DB.batch(Array.from({ length: PLANS.agency.peoplePerClient }, (_, i) => stmt.bind(`m${i}`, clientA, `p${i}@example.com`, NOW.toISOString())));
     await refused(inviteMember(env, mailer, a.id, clientA, email(), APP, NOW), "invalid");
     expect(sent).toEqual([]);
   });

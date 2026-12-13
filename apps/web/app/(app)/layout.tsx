@@ -11,15 +11,18 @@ import "../app-groups.css";
 import "../app-planner.css";
 import "../app-reports.css";
 import "../app-help.css";
+import { env } from "cloudflare:workers";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { AppNav } from "../../components/AppNav";
 import { Flake } from "../../components/stickers/Shapes";
 import { requireAccount } from "../../lib/next/session";
+import { accountPlan } from "../../lib/server";
 import { signOutAction } from "../(auth)/actions";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const session = await requireAccount();
+  const plan = await accountPlan(env, session.accountId);
   return (
     <div className="a-app">
       <a href="#main" className="s-skip">
@@ -51,6 +54,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <AppNav />
       </header>
       <main id="main" className="a-main">
+        {plan.themesOff && (
+          // No plan in force (Dec 13): said on every page, since visitors no longer see any theme.
+          <p className="a-billing-off" role="status">
+            <strong>Themes are not showing on your sites.</strong> {plan.plan === "trial" ? "Your trial has ended." : "Your plan has ended."}{" "}
+            <Link href="/billing">Choose a plan</Link> to show them again.
+          </p>
+        )}
         {children}
       </main>
     </div>
