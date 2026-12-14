@@ -23,6 +23,7 @@
     "seed:db": "tsx scripts/seed-db.ts",
     "kv:rebuild:local": "tsx scripts/rebuild-kv.ts",
     "db:migrate:prod": "cd apps/web && wrangler d1 migrations apply themejs-db --remote --env production",
+    "secret:anthropic": "bash scripts/set-anthropic-key.sh",
     "artwork:upload:prod": "tsx scripts/upload-artwork-prod.ts",
     "tryouts:local": "tsx scripts/publish-tryouts.ts",
     "tryouts:prod": "tsx scripts/publish-tryouts.ts --prod",

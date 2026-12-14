@@ -346,6 +346,7 @@ This keeps to the layer order (embed and web both use shared; nothing imports up
 - The request names the site's coming marked holidays; the suggestion picks one, says which and why, and styles the theme for it. The editor shows the chosen holiday before anything is applied.
 - Before an account's first scan, the person agrees once to the page outline being sent to Anthropic; who agreed and when is recorded. The privacy page names Anthropic as a processor and says what a scan sends and why, and that only a count of suggestions is kept. The owner reviews the wording later.
 - Production switches to Claude once the owner shares the Anthropic key, set with `wrangler secret put ANTHROPIC_API_KEY`.
+- *(Dec 14, asked for by the owner: "the ai scan should be comprehensive")* The scan also covers content links, form fields (their look only, never their contents), and product images. For each part it reads the border width, shadow, text size, capitals and underline. For buttons, links and product cards it lists up to three different looks (such as main and secondary buttons). A suggestion may style up to 8 parts (was 4), including links and form fields, with border width, shadow, weight, capitals, underline and hover colours. Claude is asked to style the found parts as one set that keeps the site's own shapes. Words are still sent only for headings, buttons and the menu. *(built Dec 14)*
 
 **Parked**
 

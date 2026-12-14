@@ -1,6 +1,19 @@
-import { cleanFontName, cleanWords, OUTLINE_LIMITS, OUTLINE_PARTS, WORD_PARTS, type OutlinePart, type OutlinePartId, type PageOutline } from "@theme/shared";
+import {
+  cleanFontName,
+  cleanWords,
+  OUTLINE_LIMITS,
+  OUTLINE_PARTS,
+  VARIANT_PARTS,
+  WORD_PARTS,
+  type OrnamentTarget,
+  type OutlinePart,
+  type OutlinePartId,
+  type OutlineVariant,
+  type PageOutline,
+} from "@theme/shared";
 import { ATTR } from "../attr";
 import { findTargets, isRendered } from "../ornaments/targets";
+import { LINK, SELECTORS } from "../selectors";
 import { nameable, namesFor } from "./selectors";
 
 /**
@@ -8,12 +21,19 @@ import { nameable, namesFor } from "./selectors";
  * logo, header, buttons and other parts are, their colours, fonts and names,
  * and the page's most used colours. Since Dec 13 it also reads the words of the
  * main heading, a few headings, buttons and menu links (WORD_PARTS), each cut
- * short and without prices. Never form values, other text or storage. Parts are
- * found the same way ornaments find their targets.
+ * short and without prices. Since Dec 14 it also reads content links, form
+ * fields (their look only), product images, each part's border width, shadow,
+ * text size, capitals and underline, and the different looks of buttons, links
+ * and product cards. Never form values, other text or storage. Parts are found
+ * the same way ornaments and site element styles find theirs.
  */
 
 /** Elements looked at for the palette, at most. */
 const PALETTE_SAMPLE = 1500;
+/** Elements of one part compared for its different looks, at most. */
+const VARIANT_SAMPLE = 40;
+/** Links in these are the menu's, header's or footer's, not content links. */
+const NOT_CONTENT = "header,nav,footer,[role=banner],[role=navigation],[role=contentinfo]";
 
 const clampInt = (n: number, max: number, min = 0) => Math.round(Math.min(max, Math.max(min, Number.isFinite(n) ? n : 0)));
 
@@ -49,15 +69,10 @@ export function buildOutline(win: Window): PageOutline {
   const fontOf = (el: Element) => cleanFontName(style(el).fontFamily.split(",")[0]);
   const px = OUTLINE_LIMITS.px;
 
-  const part = (id: OutlinePartId): OutlinePart => {
-    const found = findTargets(doc, id, win).filter((el) => !ours(el) && isRendered(el));
-    const out: OutlinePart = { part: id, count: Math.min(found.length, OUTLINE_LIMITS.count), names: [] };
-    const el = found[0];
-    if (!el) return out;
-    const r = el.getBoundingClientRect();
+  /** Colours, border and rounding: a part's look, and what tells its different looks apart. */
+  const look = (el: Element): Omit<OutlineVariant, "count"> => {
     const s = style(el);
-    out.box = { x: clampInt(r.left + win.scrollX, px, -px), y: clampInt(r.top + win.scrollY, px, -px), w: clampInt(r.width, px), h: clampInt(r.height, px) };
-    if (isFixed(el)) out.fixed = true;
+    const out: Omit<OutlineVariant, "count"> = {};
     const color = cssColourToHex(s.color);
     if (color) out.color = color;
     const background = backgroundOf(el);
@@ -68,6 +83,31 @@ export function buildOutline(win: Window): PageOutline {
     }
     const radius = parseFloat(s.borderTopLeftRadius);
     if (radius > 0) out.radius = clampInt(radius, OUTLINE_LIMITS.radius);
+    return out;
+  };
+
+  const find = (id: OutlinePartId): Element[] => {
+    if (id === "links") return Array.from(doc.querySelectorAll(LINK)).filter((el) => !el.closest(NOT_CONTENT));
+    if (id === "inputs") return Array.from(doc.querySelectorAll(SELECTORS.inputs.join(",")));
+    return findTargets(doc, id as OrnamentTarget, win);
+  };
+
+  const part = (id: OutlinePartId): OutlinePart => {
+    const found = find(id).filter((el) => !ours(el) && isRendered(el));
+    const out: OutlinePart = { part: id, count: Math.min(found.length, OUTLINE_LIMITS.count), names: [] };
+    const el = found[0];
+    if (!el) return out;
+    const r = el.getBoundingClientRect();
+    const s = style(el);
+    out.box = { x: clampInt(r.left + win.scrollX, px, -px), y: clampInt(r.top + win.scrollY, px, -px), w: clampInt(r.width, px), h: clampInt(r.height, px) };
+    if (isFixed(el)) out.fixed = true;
+    Object.assign(out, look(el));
+    if (out.border) out.borderWidth = clampInt(parseFloat(s.borderTopWidth), OUTLINE_LIMITS.borderWidth, 1);
+    if (s.boxShadow && s.boxShadow !== "none") out.shadow = true;
+    const size = parseFloat(s.fontSize);
+    if (size > 0) out.fontSize = clampInt(size, OUTLINE_LIMITS.fontSize, 1);
+    if (s.textTransform === "uppercase") out.uppercase = true;
+    if ((s.textDecorationLine || s.textDecoration || "").includes("underline")) out.underline = true;
     const font = fontOf(el);
     if (font) out.font = font;
     if (Number(s.fontWeight) >= 600) out.bold = true;
@@ -78,6 +118,18 @@ export function buildOutline(win: Window): PageOutline {
       const sources = id === "nav" ? Array.from(el.querySelectorAll("a")) : found;
       const words = [...new Set(sources.map((e) => cleanWords(e.textContent)).filter((w): w is string => !!w))].slice(0, OUTLINE_LIMITS.words);
       if (words.length) out.words = words;
+    }
+    if (VARIANT_PARTS.includes(id)) {
+      // Count each look among the first few, such as main and secondary buttons.
+      const seen = new Map<string, OutlineVariant>();
+      for (const e of found.slice(0, VARIANT_SAMPLE)) {
+        const l = look(e);
+        const key = JSON.stringify(l);
+        const v = seen.get(key);
+        if (v) v.count++;
+        else seen.set(key, { count: 1, ...l });
+      }
+      if (seen.size > 1) out.variants = [...seen.values()].sort((a, b) => b.count - a.count).slice(0, OUTLINE_LIMITS.variants);
     }
     return out;
   };

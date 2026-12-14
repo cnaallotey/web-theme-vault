@@ -15,7 +15,7 @@ import { openSiteTab } from "./site-tab";
  */
 
 const WHAT_IS_SENT =
-  "A scan sends the page's layout, colours, fonts and element names, and a few words from its headings, buttons and menu, cut short, to Anthropic, which makes the suggestion with Claude. Never prices, product lists, form fields or anything typed in. themejs keeps only a count of suggestions, not the scan.";
+  "A scan sends the page's layout, colours, fonts and element names, how its buttons, links, product cards and form fields look, and a few words from its headings, buttons and menu, cut short, to Anthropic, which makes the suggestion with Claude. Never prices, product lists, form fields or anything typed in. themejs keeps only a count of suggestions, not the scan.";
 
 type Step =
   | { kind: "idle"; text?: string }

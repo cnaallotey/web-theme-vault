@@ -15,7 +15,10 @@ const outline: PageOutline = {
     { part: "logo", count: 1, box: { x: 24, y: 12, w: 120, h: 40 }, names: [".site-logo"] },
     { part: "header", count: 1, fixed: true, background: "#0f3d2e", color: "#ffffff", names: ["#masthead"] },
     { part: "primary-button", count: 1, background: "#c8a24a", color: "#111111", radius: 6, names: [".btn-primary", ".btn"] },
-    { part: "buttons", count: 7, names: [".btn"] },
+    { part: "buttons", count: 7, names: [".btn"], variants: [{ count: 5, background: "#c8a24a", color: "#111111", radius: 6 }, { count: 2, color: "#0f3d2e", border: "#0f3d2e", radius: 6 }] },
+    { part: "links", count: 12, color: "#0f3d2e", underline: true, names: [] },
+    { part: "product-cards", count: 8, background: "#ffffff", border: "#e5e7eb", borderWidth: 1, radius: 12, shadow: true, names: [".product-card"] },
+    { part: "inputs", count: 0, names: [] },
     { part: "cart", count: 0, names: [] },
     { part: "prices", count: 0, names: [] },
   ],
@@ -63,6 +66,22 @@ describe("reading an outline", () => {
     expect(o.font).toBeUndefined();
     expect(o.palette).toEqual(["#ffffff"]);
     expect(o.parts).toEqual([{ part: "logo", count: 1, names: [".ok", ".two.classes", ".c"], font: "Gotham Rounded" }]);
+  });
+
+  it("keeps the fuller look of each part, and different looks only for buttons, links and product cards (Dec 14)", () => {
+    const o = parseOutline({
+      ...outline,
+      parts: [
+        { part: "buttons", count: 7, names: [], borderWidth: 2, shadow: true, fontSize: 15, uppercase: true, variants: [{ count: 5, background: "#C8A24A" }, { count: 2, color: "#0f3d2e", border: "#0f3d2e", radius: 6 }, { count: 0 }, "x", { count: 1 }, { count: 1, color: "#111111" }] },
+        { part: "links", count: 3, names: [], underline: true, borderWidth: 99, fontSize: 0 },
+        { part: "header", count: 1, names: [], variants: [{ count: 1, color: "#111111" }] },
+        { part: "inputs", count: 2, names: [], radius: 4 },
+      ],
+    })!;
+    expect(o.parts[0]).toEqual({ part: "buttons", count: 7, names: [], borderWidth: 2, shadow: true, fontSize: 15, uppercase: true, variants: [{ count: 5 }, { count: 2, color: "#0f3d2e", border: "#0f3d2e", radius: 6 }, { count: 1 }] });
+    expect(o.parts[1]).toEqual({ part: "links", count: 3, names: [], underline: true });
+    expect(o.parts[2]!.variants).toBeUndefined();
+    expect(o.parts[3]).toEqual({ part: "inputs", count: 2, names: [], radius: 4 });
   });
 
   it("keeps a few short words for headings, buttons and the menu only, without prices (Dec 13)", () => {
@@ -130,18 +149,39 @@ describe("checking a suggestion", () => {
       }),
       outline,
     )!;
+    const unset = { name: null, background: null, color: null, borderColor: null, decoration: null, hover: null, borderWidth: null, shadow: null, fontWeight: null, textTransform: null, underline: null, hoverBackground: null, hoverColor: null, why: "" };
     expect(s.elements).toEqual([
-      { target: "buttons", name: null, background: null, color: null, borderColor: null, radius: 48, decoration: null, hover: null, why: "" },
-      { target: "header", name: null, background: null, color: null, borderColor: null, radius: 0, decoration: null, hover: null, why: "" },
+      { ...unset, target: "buttons", radius: 48 },
+      { ...unset, target: "header", radius: 0 },
     ]);
     expect(s.ornaments[0]!.anchor).toBe("bottom"); // The art's own placement: icicles hang below.
   });
 
-  it("keeps at most four of each, without repeats", () => {
+  it("keeps at most eight element styles and four ornaments, without repeats", () => {
     const many = Array.from({ length: 9 }, () => ({ target: "links", color: "#123456" }));
     const s = sanitizeSuggestion(raw({ elements: many, ornaments: Array.from({ length: 9 }, () => raw().ornaments[0]) }), outline)!;
     expect(s.elements).toHaveLength(1);
     expect(s.ornaments).toHaveLength(4);
+    const names = Array.from({ length: 12 }, (_, i) => ({ target: "custom", name: ".btn", color: `#00000${i % 10}` }));
+    expect(sanitizeSuggestion(raw({ elements: names }), outline)!.elements.length).toBeLessThanOrEqual(8);
+  });
+
+  it("keeps the fuller styles (Dec 14): border width, shadow, weight, capitals, underline and hover colours, within their limits", () => {
+    const s = sanitizeSuggestion(
+      raw({
+        elements: [
+          { target: "cards", borderColor: "#C8A24A", borderWidth: 30, radius: 12, shadow: "lifted", hoverBackground: "#FFF8E1", hover: "lift" },
+          { target: "links", underline: "wavy", hoverColor: "#b91c1c", fontWeight: "bold", textTransform: "shout", shadow: "huge" },
+          { target: "inputs", borderColor: "#0f3d2e" }, // No form fields on this page.
+        ],
+      }),
+      outline,
+    )!;
+    expect(s.elements).toMatchObject([
+      { target: "cards", borderColor: "#c8a24a", borderWidth: 8, radius: 12, shadow: "lifted", hoverBackground: "#fff8e1", hover: "lift" },
+      { target: "links", underline: "wavy", hoverColor: "#b91c1c", fontWeight: "bold", textTransform: null, shadow: null },
+    ]);
+    expect(s.elements).toHaveLength(2);
   });
 
   it("keeps the holiday only when it is one sent with the request (Dec 13)", () => {
@@ -184,6 +224,26 @@ describe("applying a suggestion", () => {
       ["holly", "custom", "#masthead", "bottom-right"],
     ]);
     expect(r.changes.join(" ")).toMatch(/replace the theme's own/);
+    expect(r.changes).toContain("Styles for buttons and .btn-primary replace the theme's own site element styles.");
+    expect(checkTheme(r.doc).ok).toBe(true);
+  });
+
+  it("turns the fuller styles into theme rules that pass the theme check, and keeps hover text readable (Dec 14)", () => {
+    const r = applySuggestion(
+      theme,
+      s({
+        elements: [
+          { target: "cards", borderColor: "#c8a24a", borderWidth: 1, radius: 12, shadow: "soft", hoverBackground: "#fff8e1" },
+          { target: "links", underline: "wavy", fontWeight: "bold", hoverColor: "#fff8e1", hoverBackground: "#ffffff" },
+          { target: "buttons", borderWidth: 0, textTransform: "uppercase" },
+        ],
+      }),
+    )!;
+    expect(r.doc.elements![0]).toEqual({ target: "cards", style: { borderColor: "#c8a24a", borderWidth: 1, borderStyle: "solid", borderRadius: 12, shadow: "soft", hoverBackground: "#fff8e1" } });
+    expect(r.doc.elements![1]!.style).toMatchObject({ underline: "wavy", fontWeight: "bold", hoverBackground: "#ffffff" });
+    expect(r.doc.elements![1]!.style.hoverColor).not.toBe("#fff8e1"); // Too pale on white: fixed.
+    expect(r.doc.elements![2]).toEqual({ target: "buttons", style: { borderWidth: 0, borderStyle: "none", textTransform: "uppercase" } });
+    expect(r.changes).toContain("Styles for product cards, links and buttons replace the theme's own site element styles.");
     expect(checkTheme(r.doc).ok).toBe(true);
   });
 

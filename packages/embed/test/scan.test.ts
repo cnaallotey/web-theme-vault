@@ -97,6 +97,29 @@ describe("the page outline", () => {
     expect(o.parts.find((p) => p.part === "logo")?.words).toBeUndefined();
   });
 
+  it("reads content links, form fields' look only, product images and the different looks of buttons (Dec 14)", () => {
+    document.querySelector("main")!.insertAdjacentHTML(
+      "beforeend",
+      `<p><a href="/story" style="color: rgb(15, 61, 46); text-decoration: underline">Our story</a></p>
+       <button class="ghost" style="color: rgb(15, 61, 46); border: 2px solid rgb(15, 61, 46); border-radius: 12px; text-transform: uppercase">More</button>
+       <div class="product-card" style="background-color: #ffffff; border: 1px solid rgb(229, 231, 235); border-radius: 16px; box-shadow: 0 1px 2px black"><img class="product-image" src="/a.png" alt="Secret product"><span class="price">$24.00</span></div>`,
+    );
+    const o = buildOutline(window);
+    const part = (id: string) => o.parts.find((p) => p.part === id)!;
+    expect(part("links")).toMatchObject({ count: 1, color: "#0f3d2e", underline: true }); // The menu's link is not a content link.
+    expect(part("links").words).toBeUndefined();
+    expect(part("inputs")).toMatchObject({ count: 1 });
+    expect(part("product-cards")).toMatchObject({ count: 1, background: "#ffffff", border: "#e5e7eb", borderWidth: 1, radius: 16, shadow: true });
+    expect(part("product-images").count).toBe(1);
+    expect(part("buttons").variants).toEqual([
+      expect.objectContaining({ count: 1, background: "#c81e1e", radius: 12 }),
+      expect.objectContaining({ count: 1, color: "#0f3d2e", border: "#0f3d2e", radius: 12 }),
+    ]);
+    const text = JSON.stringify(o);
+    expect(part("buttons").words).toEqual(["Buy now", "More"]); // Button words are sent; link, card and field text is not.
+    for (const w of ["someone@example.com", "Our story", "Secret product", "$24"]) expect(text).not.toContain(w);
+  });
+
   it("is read back unchanged by the App Worker's check", () => {
     const o = buildOutline(window);
     expect(parseOutline(JSON.parse(JSON.stringify(o)))).toEqual(o);

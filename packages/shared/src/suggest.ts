@@ -3,7 +3,29 @@ import { FONT_IDS, type FontId } from "./fonts";
 import { isHolidayKey, type HolidayKey } from "./holidays";
 import { anchorsFor, defaultOrnament, ORNAMENT_ART_IDS, ORNAMENT_TARGETS, type Anchor, type Ornament, type OrnamentArtId, type OrnamentTarget } from "./ornaments";
 import { foundPart, outlineNames, type OutlinePartId, type PageOutline } from "./outline";
-import { BANNER_LAYOUTS, BANNER_POSITIONS, DECORATIONS, HOVER_EFFECTS, LIMITS, type BannerLayout, type BannerPosition, type Decoration, type ElementRule, type ElementStyle, type ElementTarget, type HoverEffect, type ThemeDocument } from "./schema";
+import {
+  BANNER_LAYOUTS,
+  BANNER_POSITIONS,
+  DECORATIONS,
+  FONT_WEIGHTS,
+  HOVER_EFFECTS,
+  LIMITS,
+  SHADOWS,
+  TEXT_TRANSFORMS,
+  UNDERLINES,
+  type BannerLayout,
+  type BannerPosition,
+  type Decoration,
+  type ElementRule,
+  type ElementStyle,
+  type ElementTarget,
+  type FontWeight,
+  type HoverEffect,
+  type Shadow,
+  type TextTransform,
+  type ThemeDocument,
+  type Underline,
+} from "./schema";
 import { checkTheme } from "./validate";
 
 /**
@@ -17,14 +39,15 @@ import { checkTheme } from "./validate";
  */
 
 /** Site element groups a suggestion may style. "cards" are product cards; "custom" is a name from the scan. */
-export const SUGGEST_ELEMENT_TARGETS = ["buttons", "links", "headings", "header", "nav", "footer", "prices", "cards", "custom"] as const satisfies readonly ElementTarget[];
+export const SUGGEST_ELEMENT_TARGETS = ["buttons", "links", "headings", "header", "nav", "footer", "prices", "cards", "inputs", "custom"] as const satisfies readonly ElementTarget[];
 export type SuggestElementTarget = (typeof SUGGEST_ELEMENT_TARGETS)[number];
 
 /** Ornament pictures a suggestion may use: every built-in one, not the owner's own pictures. */
 export const SUGGEST_ART_IDS = ORNAMENT_ART_IDS.filter((a) => a !== "picture");
 
 export const SUGGEST_LIMITS = {
-  elements: 4,
+  /** Raised from 4 on Dec 14, so a suggestion can style buttons, links, cards and more together. */
+  elements: 8,
   ornaments: 4,
   effectColors: 3,
   /** Characters in each reason. */
@@ -43,6 +66,14 @@ export interface SuggestedElement {
   radius: number | null;
   decoration: Decoration | null;
   hover: HoverEffect | null;
+  /** Since Dec 14: border width in pixels (0 to 8), shadow, weight, capitals, underline and hover colours. */
+  borderWidth: number | null;
+  shadow: Shadow | null;
+  fontWeight: FontWeight | null;
+  textTransform: TextTransform | null;
+  underline: Underline | null;
+  hoverBackground: string | null;
+  hoverColor: string | null;
   why: string;
 }
 
@@ -96,7 +127,21 @@ export function plainLine(x: unknown, max: number): string {
   return s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s;
 }
 
-/** Where a preset target is found in the outline. Links are not scanned, so they are always allowed. */
+/** Each element group in plain words, for the list of changes. */
+const ELEMENT_WORDS: Record<SuggestElementTarget, string> = {
+  buttons: "buttons",
+  links: "links",
+  headings: "headings",
+  header: "the header",
+  nav: "the menu",
+  footer: "the footer",
+  prices: "prices",
+  cards: "product cards",
+  inputs: "form fields",
+  custom: "a named element",
+};
+
+/** Where a preset target is found in the outline. Links and form fields are scanned since Dec 14. */
 const ELEMENT_PART: Partial<Record<SuggestElementTarget, OutlinePartId>> = {
   buttons: "buttons",
   headings: "headings",
@@ -105,6 +150,8 @@ const ELEMENT_PART: Partial<Record<SuggestElementTarget, OutlinePartId>> = {
   footer: "footer",
   prices: "prices",
   cards: "product-cards",
+  links: "links",
+  inputs: "inputs",
 };
 const ORNAMENT_PART: Partial<Record<OrnamentTarget, OutlinePartId>> = {
   buttons: "buttons",
@@ -113,7 +160,7 @@ const ORNAMENT_PART: Partial<Record<OrnamentTarget, OutlinePartId>> = {
   headings: "headings",
   "main-heading": "main-heading",
   "product-cards": "product-cards",
-  "product-images": "product-cards",
+  "product-images": "product-images",
   header: "header",
   nav: "nav",
   footer: "footer",
@@ -133,7 +180,8 @@ function readElement(x: unknown, outline: PageOutline, names: Set<string>): Sugg
     const part = ELEMENT_PART[target];
     if (part && !foundPart(outline, part)) return null;
   }
-  const radius = typeof e.radius === "number" && Number.isFinite(e.radius) ? Math.round(Math.min(LIMITS.borderRadius, Math.max(0, e.radius))) : null;
+  const px = (x: unknown, max: number) => (typeof x === "number" && Number.isFinite(x) ? Math.round(Math.min(max, Math.max(0, x))) : null);
+  const radius = px(e.radius, LIMITS.borderRadius);
   const out: SuggestedElement = {
     target,
     name,
@@ -143,9 +191,29 @@ function readElement(x: unknown, outline: PageOutline, names: Set<string>): Sugg
     radius,
     decoration: oneOf(DECORATIONS, e.decoration),
     hover: oneOf(HOVER_EFFECTS, e.hover),
+    borderWidth: px(e.borderWidth, LIMITS.borderWidth),
+    shadow: oneOf(SHADOWS, e.shadow),
+    fontWeight: oneOf(FONT_WEIGHTS, e.fontWeight),
+    textTransform: oneOf(TEXT_TRANSFORMS, e.textTransform),
+    underline: oneOf(UNDERLINES, e.underline),
+    hoverBackground: hex(e.hoverBackground),
+    hoverColor: hex(e.hoverColor),
     why: plainLine(e.why, SUGGEST_LIMITS.why),
   };
-  const styled = out.background || out.color || out.borderColor || out.radius !== null || out.decoration || out.hover;
+  const styled =
+    out.background ||
+    out.color ||
+    out.borderColor ||
+    out.radius !== null ||
+    out.decoration ||
+    out.hover ||
+    out.borderWidth !== null ||
+    out.shadow ||
+    out.fontWeight ||
+    out.textTransform ||
+    out.underline ||
+    out.hoverBackground ||
+    out.hoverColor;
   return styled ? out : null;
 }
 
@@ -217,11 +285,20 @@ function toRule(e: SuggestedElement): ElementRule {
   if (e.color) style.color = e.color;
   if (e.borderColor) {
     style.borderColor = e.borderColor;
-    style.borderWidth = 2;
+    style.borderWidth = e.borderWidth || 2;
     style.borderStyle = "solid";
+  } else if (e.borderWidth === 0) {
+    style.borderWidth = 0;
+    style.borderStyle = "none";
   }
   if (e.radius !== null) style.borderRadius = e.radius;
   if (e.hover) style.hover = e.hover;
+  if (e.shadow) style.shadow = e.shadow;
+  if (e.fontWeight) style.fontWeight = e.fontWeight;
+  if (e.textTransform) style.textTransform = e.textTransform;
+  if (e.underline) style.underline = e.underline;
+  if (e.hoverBackground) style.hoverBackground = e.hoverBackground;
+  if (e.hoverColor) style.hoverColor = e.hoverColor;
   const rule: ElementRule = { target: e.target, style };
   if (e.target === "custom" && e.name) rule.selector = e.name;
   if (e.decoration) rule.decoration = e.decoration;
@@ -275,7 +352,9 @@ export function applySuggestion(doc: ThemeDocument, s: Suggestion): AppliedSugge
   }
   if (s.elements.length) {
     next.elements = s.elements.map(toRule);
-    changes.push(`${s.elements.length === 1 ? "1 site element style" : `${s.elements.length} site element styles`} ${doc.elements?.length ? "replace the theme's own" : "added"}.`);
+    const parts = [...new Set(s.elements.map((e) => (e.target === "custom" && e.name ? e.name : ELEMENT_WORDS[e.target])))];
+    const list = parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0];
+    changes.push(`Styles for ${list} ${doc.elements?.length ? "replace the theme's own site element styles" : "added"}.`);
   }
   if (s.ornaments.length) {
     next.ornaments = s.ornaments.map(toOrnament);
