@@ -184,6 +184,23 @@ describe("checking a suggestion", () => {
     expect(s.elements).toHaveLength(2);
   });
 
+  it('reads "keep" and an empty name as not set, as the Claude schema sends them (Dec 14)', () => {
+    const keep = { background: "keep", color: "keep", borderColor: "keep", hoverBackground: "keep", hoverColor: "keep", shadow: "keep", fontWeight: "keep", textTransform: "keep", underline: "keep", decoration: "keep", hover: "keep", borderWidth: null };
+    const s = sanitizeSuggestion(
+      raw({
+        elements: [
+          { ...keep, target: "links", name: "", radius: null, color: "#0f3d2e" },
+          { ...keep, target: "buttons", name: "", radius: null }, // Nothing set: dropped.
+          { ...keep, target: "custom", name: "", radius: 4 }, // No name: dropped.
+        ],
+        ornaments: [{ art: "star", target: "primary-button", name: "", anchor: "top-right", why: "" }],
+      }),
+      outline,
+    )!;
+    expect(s.elements).toEqual([expect.objectContaining({ target: "links", name: null, color: "#0f3d2e", background: null, shadow: null, hover: null, decoration: null })]);
+    expect(s.ornaments).toEqual([{ art: "star", target: "primary-button", name: null, anchor: "top-right", why: "" }]);
+  });
+
   it("keeps the holiday only when it is one sent with the request (Dec 13)", () => {
     const base = { accent: "#c62828", banner: { background: "#0f3d2e", color: "#ffffff" } };
     expect(sanitizeSuggestion({ ...base, holiday: { key: "christmas", why: "Soon." } }, outline, ["christmas"])!.holiday).toEqual({ key: "christmas", why: "Soon." });

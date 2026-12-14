@@ -205,17 +205,22 @@ describe("the request to Claude", () => {
     expect(prompt).not.toContain("Secret banner words");
   });
 
-  it("uses a schema structured output accepts: every object closed, every field required", () => {
+  it("uses a schema structured output accepts: every object closed, every field required, at most 16 union fields", () => {
+    let unions = 0;
     const walk = (node: unknown): void => {
       if (!node || typeof node !== "object") return;
       const n = node as Record<string, unknown>;
       if (n.type === "object") {
         expect(n.additionalProperties).toBe(false);
         expect([...(n.required as string[])].sort()).toEqual(Object.keys(n.properties as object).sort());
+        for (const v of Object.values(n.properties as Record<string, Record<string, unknown>>)) if (v.anyOf || Array.isArray(v.type)) unions++;
       }
       Object.values(n).forEach(walk);
     };
     walk(SUGGESTION_SCHEMA);
+    // The API refuses a schema with more than 16 fields using anyOf or a type list (a 400 before
+    // Claude runs). Dec 14: the fuller element styles took it to 17 and every suggestion failed.
+    expect(unions).toBeLessThanOrEqual(16);
   });
 
   const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) =>

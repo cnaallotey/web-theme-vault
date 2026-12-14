@@ -31,6 +31,16 @@ const hex = { type: "string", description: "A colour as #rrggbb." };
 const nullable = (s: object) => ({ anyOf: [s, { type: "null" }] });
 const words = (list: readonly string[], description?: string) => ({ type: "string", enum: [...list], ...(description ? { description } : {}) });
 const why = { type: "string", description: "One short sentence for the site owner, in plain words." };
+/**
+ * Element style fields use "keep" rather than null for "leave it as the site
+ * has it" (Dec 14). The API allows at most 16 fields with anyOf or a type list
+ * in one schema; null for every style field took it past that and every
+ * request was refused. The suggestion check reads "keep" as not set.
+ */
+const KEEP = "keep";
+const wordsOrKeep = (list: readonly string[], description?: string) => words([...list, KEEP], description);
+const hexOrKeep = (what: string) => ({ type: "string", description: `${what} as #rrggbb, or "keep" to leave it as the site has it.` });
+const nameIfCustom = { type: "string", description: 'For target "custom" only: a name exactly as listed in the outline. Otherwise "".' };
 
 /** The suggestion format as a JSON schema, for structured output. */
 export const SUGGESTION_SCHEMA = {
@@ -88,20 +98,20 @@ export const SUGGESTION_SCHEMA = {
         ],
         properties: {
           target: words(SUGGEST_ELEMENT_TARGETS, '"cards" are product cards; "inputs" are form fields; "custom" is one element name from the outline, given in name'),
-          name: nullable({ type: "string", description: 'For target "custom" only: a name exactly as listed in the outline.' }),
-          background: nullable(hex),
-          color: nullable(hex),
-          borderColor: nullable(hex),
-          borderWidth: nullable({ type: "integer", description: "Border width in pixels, 0 to 8; 0 removes the border." }),
-          radius: nullable({ type: "integer", description: "Corner rounding in pixels, 0 to 48." }),
-          shadow: nullable(words(SHADOWS)),
-          fontWeight: nullable(words(FONT_WEIGHTS)),
-          textTransform: nullable(words(TEXT_TRANSFORMS)),
-          underline: nullable(words(UNDERLINES, "For links and text: the underline's style")),
-          hoverBackground: nullable({ ...hex, description: "Background when pointed at, as #rrggbb." }),
-          hoverColor: nullable({ ...hex, description: "Text colour when pointed at, as #rrggbb." }),
-          decoration: nullable(words(DECORATIONS)),
-          hover: nullable(words(HOVER_EFFECTS)),
+          name: nameIfCustom,
+          background: hexOrKeep("Background"),
+          color: hexOrKeep("Text colour"),
+          borderColor: hexOrKeep("Border colour"),
+          borderWidth: nullable({ type: "integer", description: "Border width in pixels, 0 to 8; 0 removes the border. Null keeps it." }),
+          radius: nullable({ type: "integer", description: "Corner rounding in pixels, 0 to 48. Null keeps it." }),
+          shadow: wordsOrKeep(SHADOWS),
+          fontWeight: wordsOrKeep(FONT_WEIGHTS),
+          textTransform: wordsOrKeep(TEXT_TRANSFORMS),
+          underline: wordsOrKeep(UNDERLINES, "For links and text: the underline's style"),
+          hoverBackground: hexOrKeep("Background when pointed at"),
+          hoverColor: hexOrKeep("Text colour when pointed at"),
+          decoration: wordsOrKeep(DECORATIONS),
+          hover: wordsOrKeep(HOVER_EFFECTS),
           why,
         },
       },
@@ -116,7 +126,7 @@ export const SUGGESTION_SCHEMA = {
         properties: {
           art: words(SUGGEST_ART_IDS),
           target: words(ORNAMENT_TARGETS, '"custom" is one element name from the outline, given in name'),
-          name: nullable({ type: "string", description: 'For target "custom" only: a name exactly as listed in the outline.' }),
+          name: nameIfCustom,
           anchor: words(ANCHORS, "Where on the part the picture sits. Edge pictures (icicles, snow pile, string lights, bunting, garland, kente) use top or bottom."),
           why,
         },
@@ -132,7 +142,7 @@ The request may list the site's coming holidays. Pick the one this theme suits b
 
 Make the theme look as if it belongs to this site: build on the site's own colours and add the occasion's colours sparingly. Keep it out of the way: when the header stays fixed at the top, put the banner at the bottom; keep ornaments few and on parts that were found.
 
-Style the site's own elements as one set: go through the parts that were found (buttons, content links, product cards, prices, headings, the menu, form fields) and give each that matters a holiday touch that fits how the site already styles it. Keep the site's own shapes: about the same rounding, border width and shadow as the outline shows, unless changing one is the point. Keep main and secondary buttons different from each other; when a secondary look has its own name in the outline, style it with target "custom". Give hover colours where the site's buttons and links would expect them. Use null for every field you leave as the site has it.
+Style the site's own elements as one set: go through the parts that were found (buttons, content links, product cards, prices, headings, the menu, form fields) and give each that matters a holiday touch that fits how the site already styles it. Keep the site's own shapes: about the same rounding, border width and shadow as the outline shows, unless changing one is the point. Keep main and secondary buttons different from each other; when a secondary look has its own name in the outline, style it with target "custom". Give hover colours where the site's buttons and links would expect them. Use "keep" (null for the two numbers) for every style you leave as the site has it.
 
 Rules:
 - Use element names only for target "custom", and only names listed in the outline, written exactly as listed.
